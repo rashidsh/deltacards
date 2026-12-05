@@ -929,3 +929,19 @@ class Kawkaw(Monster):
         TARGET.buff(attack=+1, hp=+3)
         >> TARGET.paralyze()
     )
+
+
+@card(1006)
+class Bibliox(Monster):
+    magic = YOU.choose(
+        DISCOVER(IS_SPELL, NON_TOKEN, COST == LEAST(YOU.gold, 12), n=4)
+    ).to(
+        CHOICE_SELECTED.to_hand()
+    )
+
+
+@card(1027)
+class PixelMonster(Monster):
+    targets = ALL_MONSTERS
+
+    magic = TARGET.buff(attack=+1, hp=+1)

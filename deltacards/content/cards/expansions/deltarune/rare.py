@@ -422,7 +422,10 @@ class Alterman(Monster):
     targets = ALLY_MONSTERS & ~SELF
 
     magic = TARGET.silence() >> TARGET.kill().to(
-        SELF.buff(hp=+3)
+        Switch(
+            left=SELF.buff(hp=+3) >> SELF.add_keyword(TAUNT),
+            right=SELF.buff(attack=+2) >> SELF.add_keyword(HASTE),
+        )
     )
 
 
@@ -936,3 +939,43 @@ class WindStruggler(Monster):
             ),
             apply=lambda damage, q: damage + 1,
         )
+
+
+@card(1001)
+class Balthizard(Monster):
+    magic = Check(EXISTS(HAND)).to(
+        YOU.choose(HAND).to(
+            CHOICE_SELECTED.erase()
+            >> (GENERATE_CARD("Toxic Spores").summon() * 3)
+        )
+    )
+
+
+@card(1004)
+class Addison(Monster):
+    magic = (
+        For(
+            3,
+            Check(COUNT(HAND) < MAX_HAND_SIZE).to(
+                GENERATE_CARD("Hyperlink Blocked").to_hand(),
+                else_=GENERATE_CARD("Hyperlink Blocked").to_deck(pos='top'),
+            ),
+        )
+        >> SELF.schedule_delay_effect()
+    )
+
+    delay = Check(COUNT(CARDS_PLAYED(player=YOU, scope=THIS_TURN) & GENERATED_BY(SELF)) == 0).to(
+        Program(2).to(
+            ((HAND | DECK) & GENERATED_BY(SELF)).buff(cost=-1)
+        )
+    )
+
+
+@card(1008)
+class TitanMaw(Monster):
+    dust = GENERATE_CARD("Petrified Monster").summon()
+
+
+@card(1025)
+class RedWisp(Monster):
+    turn_end = ((ALLY_MONSTERS & ~SELF) >> RANDOM(1)).buff(attack=+1)

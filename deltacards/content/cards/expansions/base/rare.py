@@ -93,7 +93,7 @@ class Garbage(Monster):
 @card(135)
 class BigMouth(Monster):
     _effect = ((ENEMY_MONSTERS & (COST <= 2)) >> RANDOM(1)).kill().to(
-        YOU.heal(2)
+        YOU.heal(3)
     )
 
     magic = _effect
@@ -309,8 +309,8 @@ class TrashTornado(Monster):
     magic = SELF.schedule_delay_effect()
 
     delay = (
-        LOOP_COPY.buff(attack=+1, hp=+1)
-        >> LOOP_COPY.to_deck()
+        (LOOP_COPY & HAND).buff(attack=+1, hp=+1)
+        >> (LOOP_COPY & HAND).to_deck()
     )
 
 
@@ -845,3 +845,8 @@ class RecycleBin(Monster):
             )
         )
     )
+
+
+@card(1005)
+class SteamVent(Monster):
+    dust = DEATH_SLOT.enchant(ENCHANTMENT_BY_NAME("Gathering Steam"))

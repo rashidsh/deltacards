@@ -243,3 +243,60 @@ class Soil(Enchantment):
     ).to(
         GENERATE_CARD("Green Clover").summon(pos=SLOT_OF(SELF).pos)
     )
+
+
+@enchantment('gathering-steam')
+class GatheringSteam(Enchantment):
+    name = "Gathering Steam"
+
+    turn_end = SELF.update_enchantment_counter(+1)
+
+    @on_event(MonsterSummonedResult)
+    def on_monster_summoned(self, res: MonsterSummonedResult, game, **kwargs):
+        if not res.is_played:
+            return None
+
+        if res.monster.slot_id != self.slot_id:
+            return None
+
+        return (
+            RESOLVE_ENTITY(res.monster_id).add_keyword(HASTE)
+            >> RESOLVE_ENTITY(res.monster_id).buff(attack=SELF.counter // 2)
+            >> SELF.expire_enchantment()
+        )
+
+
+@enchantment('photo-shoot')
+class PhotoShoot(Enchantment):
+    name = "Photo Shoot"
+
+    copied_card: Var[Card] = Var(Card)
+
+    def turn_end(self, ctx, **kwargs):
+        game = ctx.game
+        player = game.player(self.controller_id)
+        photo_shoots = [
+            enchantment
+            for pos in range(player.board.MAX_CARDS)
+            if (enchantment := game.enchantment_on_slot(game.board_slot(player, pos))) is not None
+            and enchantment.name == self.name
+        ]
+
+        def monster_on(enchantment):
+            monster_id = game.entity(enchantment.slot_id).monster_id
+            return game.entity(monster_id) if monster_id is not None else None
+
+        monsters = [monster_on(e) for e in photo_shoots]
+        if not all(m is not None and m.template.rarity is not CardRarity.DETERMINATION for m in monsters):
+            return
+
+        here = monster_on(self)
+        if here.template_name != "Shuttah":
+            yield (
+                SetVar(var=PhotoShoot.copied_card, value=THIS_SLOT_MONSTER >> COPY())
+                >> PhotoShoot.copied_card.buff(cost=-1)
+                >> PhotoShoot.copied_card.to_hand()
+            )
+
+        yield SELF.expire_enchantment()
+

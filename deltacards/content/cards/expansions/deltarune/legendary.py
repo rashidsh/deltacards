@@ -398,6 +398,8 @@ class ChefRouxls(Monster):
 
 @card(965)
 class Blue(Monster):
+    blue_rose: Var[Card] = Var(Card)
+
     need = (
         SPENT_GOLD_AMOUNT(
             player=YOU,
@@ -411,7 +413,18 @@ class Blue(Monster):
         )
     ) >= 8
 
-    magic = GENERATE_CARD("Blue Rose").summon() * 3
+    magic = For(
+        3,
+        SetVar(var=blue_rose, value=GENERATE_CARD("Blue Rose"))
+        >> Check(EMPTY_SLOTS(BOARD) > 0).to(
+            blue_rose.summon(),
+            else_=(
+                blue_rose.buff(attack=+1, hp=+1)
+                >> blue_rose.add_keyword(HASTE)
+                >> blue_rose.to_hand()
+            )
+        )
+    )
 
 
 @card(970)

@@ -301,7 +301,8 @@ class ArcaneCodes(Spell):
 @card(615)
 class ToxicCloud(Monster):
     dust = Check(KILLER & IS_MONSTER).to(
-        KILLER.add_keyword(KR)
+        KILLER.set_status(MOLD_SPORE, value=KILLER.status(MOLD_SPORE) + 1)
+        >> KILLER.add_keyword(KR)
         >> KILLER.buff(attack=-1, hp=-1)
     )
 

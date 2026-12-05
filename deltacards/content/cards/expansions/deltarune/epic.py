@@ -5,10 +5,17 @@ from deltacards.dsl.api import *
 class CloverHydra(Monster):
     targets = ALLIES | ENEMIES
 
+    drawn_card: Var[StepResult] = Var(StepResult)
+
     magic = (
         TARGET.hit(3)
-        >> (YOU.draw_next() * 3)
         >> YOU.heal(3)
+        >> For(
+            3,
+            YOU.draw_next().store_result(drawn_card).to(
+                Buff(target=drawn_card.card_id, cost=-1)
+            )
+        )
     )
 
 
@@ -248,7 +255,10 @@ class ShovelsX999(Monster):
 
 @card(635)
 class SusieStatue(Monster):
-    turn_start = SELF.force_attack(ENEMY_MONSTERS >> RANDOM(1))
+    magic = (
+        (ALLY_MONSTERS & ~SELF)
+        | FRONT(SELF)
+    ).set_stats(attack=3, hp=3)
 
 
 @card(642)
@@ -741,11 +751,14 @@ class TallBloxer(Monster):
                         & NON_TOKEN
                         & (COST <= 3)
                 )
+                >> RANDOM(999)
+                >> DISTINCT(TEMPLATE_ID)
                 >> RANDOM(3)
            )
         )
         >> SetVar(var=copied_cards, value=dustpile_cards >> COPY())
         >> dustpile_cards.erase()
+        >> copied_cards.add_keyword(HASTE)
         >> copied_cards.summon()
     )
 
@@ -860,5 +873,80 @@ class IceEBanner(Monster):
         TARGET.silence()
         >> TARGET.paralyze()
         >> TARGET.add_keyword(KR)
+        >> TARGET.set_status(MOLD_SPORE, value=TARGET.status(MOLD_SPORE) + 1)
         >> TARGET.add_keyword(WANTED)
     )
+
+
+@card(1002)
+class TheTropical(Monster):
+    magic = (
+        Check(COUNT_DISTINCT(DUSTPILE, RARITY) >= 4).to(
+            SELF.add_keyword(HASTE)
+            >> SELF.add_keyword(TAUNT)
+        )
+        >> Check(COUNT_DISTINCT(DUSTPILE, RARITY) >= 6).to(
+            SELF.buff(attack=+1, hp=+1)
+            >> SELF.set_status(DODGE, value=SELF.status(DODGE) + 1)
+        )
+    )
+
+
+@card(1007)
+class Shuttah(Monster):
+    magic = ALLY_SLOTS.enchant(ENCHANTMENT_BY_NAME("Photo Shoot"))
+
+
+@card(1009)
+class Sweet(Monster):
+    support = SELF.buff(attack=+1, hp=+1)
+
+
+@card(1010)
+class Cakes(Monster):
+    generated_card: Var[Card] = Var(Card)
+    cake_id: StateVar[int] = StateVar(default=0)
+
+    magic = (
+        SetVar(var=generated_card, value=GENERATE_CARD("Cake"))
+        >> generated_card.set_stats(attack=2, hp=2)
+        >> generated_card.to_hand()
+        >> SetEntityState(state_var=cake_id, value=generated_card.id)
+    )
+
+    # The Cake this Cakes made, wherever it is now.
+    support = RESOLVE_ENTITY(cake_id).buff(cost=-1, attack=+1, hp=+1)
+
+
+@card(1013)
+class Capn(Monster):
+    support = Check(EXISTS(ATTACKER & (TEMPLATE_NAME != "Cap'n"))).to(
+        SELF.add_keyword(HASTE)
+        >> SELF.refresh_attacks()
+    )
+
+
+@card(1026)
+class TitanHand(Monster):
+    erased_count: Var[int] = Var(int)
+
+    # Oldest first; one hit of (erased // 3) DMG, not separate 1-DMG hits.
+    magic = (
+        SetVar(var=erased_count, value=COUNT((DUSTPILE & IS_MONSTER)[:18]))
+        >> (DUSTPILE & IS_MONSTER)[:18].erase()
+        >> Check(erased_count >= 3).to(ENEMIES.hit(erased_count // 3))
+    )
+
+
+@card(1028)
+class BattleBall(Monster):
+    buffed_monsters: Var[TargetSelector] = Var(TargetSelector)
+
+    magic = (
+        SetVar(var=buffed_monsters, value=ADJACENT(SELF) & ALLY_MONSTERS)
+        >> buffed_monsters.buff(attack=+2, hp=+2)
+        >> buffed_monsters.add_keyword(HASTE)
+        >> SELF.schedule_delay_effect()
+    )
+
+    delay = (buffed_monsters & ALLY_MONSTERS).silence()
