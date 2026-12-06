@@ -914,8 +914,10 @@ class Cakes(Monster):
         >> SetEntityState(state_var=cake_id, value=generated_card.id)
     )
 
-    # The Cake this Cakes made, wherever it is now.
-    support = RESOLVE_ENTITY(cake_id).buff(cost=-1, attack=+1, hp=+1)
+    # The Cake this Cakes made, wherever it is now (none if its Magic never ran, e.g. when summoned).
+    support = Check(cake_id != 0).to(
+        RESOLVE_ENTITY(cake_id).buff(cost=-1, attack=+1, hp=+1)
+    )
 
 
 @card(1013)

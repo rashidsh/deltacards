@@ -549,13 +549,14 @@ class HangingPlug(Monster):
 
 @card(730)
 class TheManual(Monster):
+    # Beta 123 dropped "different": the 3 choices can repeat (a spell cast more often is more likely).
     magic = YOU.choose(
         (
             SPELLS_CAST(player=YOU)
             & (CARD_SOUL != None)
             & (CARD_SOUL != PLAYER_SOUL(player=YOU))
         )
-        >> AS_TEMPLATES(distinct=True)
+        >> AS_TEMPLATES()
         >> RANDOM(3)
         >> GENERATE_CARD()
     ).to(

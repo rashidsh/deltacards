@@ -33,8 +33,7 @@ class Bun(Monster):
 
 @card(358)
 class Load(Spell):
-    # TODO
-    ...
+    magic = LoadBoard()
 
 
 @card(366)

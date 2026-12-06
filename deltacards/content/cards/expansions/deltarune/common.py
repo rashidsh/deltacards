@@ -798,8 +798,12 @@ class TuningFork(Monster):
 
 @card(957)
 class PixelLizard(Monster):
+    # Only gold spent on cards: Program payments have no card (their rarity can't be read).
     turn_end = Check(
-        GOLD_SPENT(player=YOU, scope=THIS_TURN)
+        (
+            GOLD_SPENT(player=YOU, scope=THIS_TURN, reason='play_monster')
+            | GOLD_SPENT(player=YOU, scope=THIS_TURN, reason='play_spell')
+        )
         & TOKEN
         & (TEMPLATE_NAME != "Lightning Bolt")
     ).to(

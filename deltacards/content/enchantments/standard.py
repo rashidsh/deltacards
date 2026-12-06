@@ -127,8 +127,18 @@ class YellowTile(Enchantment):
 class PurpleTile(Enchantment):
     name = "Purple Tile"
 
-    # TODO unsure how it's implemented
-    pass
+    @on_event(MonsterSummonedResult)
+    def on_monster_summoned(self, res: MonsterSummonedResult, game, **kwargs):
+        if not res.is_played:
+            return None
+
+        if res.monster.slot_id != self.slot_id:
+            return None
+
+        return (
+            RESOLVE_ENTITY(res.monster_id).summon(controller=OPPONENT)
+            >> SELF.expire_enchantment()
+        )
 
 
 @enchantment('orange-tile')
@@ -234,6 +244,58 @@ class TheCure(Enchantment):
     )
 
 
+@enchantment('gersons-hammer')
+class GersonsHammer(Enchantment):
+    name = "Gerson's Hammer"
+
+    last_refresh_turn: StateVar[int | None] = StateVar(default=None)
+
+    def iter_modifiers(self, game):
+        slot = game.entity(self.slot_id)
+
+        def applies(q: DamageQuery) -> bool:
+            return (
+                isinstance(q.source, Monster)
+                and q.source.id == slot.monster_id
+                and isinstance(q.target, Monster)
+            )
+
+        yield IntModifier(
+            kind=ModKind.DAMAGE,
+            layer=DamageLayer.ADD,
+            source=self,
+            description="The monster here deals 1 more DMG to monsters",
+            applies=applies,
+            apply=lambda damage, q: damage + 1,
+        )
+
+    @on_event(AttackResolvedResult)
+    def on_attack_resolved(self, res: AttackResolvedResult, game, **kwargs):
+        if res.attacker.slot_id != self.slot_id or res.attacker_dead:
+            return None
+
+        attacker = RESOLVE_ENTITY(res.attacker_id)
+        return OncePerTurn(
+            GersonsHammer.last_refresh_turn,
+            attacker.add_keyword(HASTE) >> attacker.refresh_attacks(),
+        )
+
+    @on_event(MonsterKilledResult)
+    def on_monster_killed(self, res: MonsterKilledResult, game, **kwargs):
+        if res.monster.slot_id != self.slot_id:
+            return None
+
+        slot = game.entity(self.slot_id)
+        return (
+            (RESOLVE_ENTITY(res.monster_id) >> EXACT_COPY()).summon(
+                controller=YOU,
+                pos=slot.pos,
+                hp=res.monster.max_hp,
+            )
+            >> SELF.expire_enchantment()
+        )
+
+
 @enchantment('soil')
 class Soil(Enchantment):
     name = "Soil"
@@ -299,4 +361,3 @@ class PhotoShoot(Enchantment):
             )
 
         yield SELF.expire_enchantment()
-

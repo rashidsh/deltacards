@@ -68,8 +68,7 @@ class EchoFlower(Monster):
 
 @card(117)
 class OmegaFlowey(Monster):
-    # TODO
-    ...
+    magic = SaveBoard() >> GENERATE_CARD("Load").to_hand()
 
 
 @card(124)
