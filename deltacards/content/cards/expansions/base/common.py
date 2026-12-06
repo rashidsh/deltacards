@@ -62,7 +62,7 @@ class Pyrope(Monster):
 
 @card(21)
 class Tsunderplane(Monster):
-    magic = ENEMY_MONSTERS.hit(1) >> OPPONENT.hit(3)
+    magic = ENEMY_MONSTERS.hit(1) >> OPPONENT.hit(2)
 
 
 @card(23)
@@ -334,11 +334,7 @@ class FoxHead(Monster):
 
 @card(247)
 class DressLion(Monster):
-    targets = ENEMY_MONSTERS & (ATTACK <= SELF.attack)
-
     turbo = SELF.buff(attack=+1)
-
-    magic = TARGET.silence()
 
 
 @card(253)
@@ -671,7 +667,13 @@ class OverlordMigosp(Monster):
 
 @card(563)
 class IcedButterfly(Monster):
-    magic = GENERATE_CARD("Iced Butterfly").summon()
+    generated_card: Var[Card] = Var(Card)
+
+    magic = (
+        SetVar(var=generated_card, value=GENERATE_CARD("Iced Butterfly"))
+        >> generated_card.buff(hp=+1)
+        >> generated_card.summon()
+    )
 
 
 @card(566)
@@ -781,9 +783,8 @@ class Yandereplane(Monster):
     magic = SELF.schedule_delay_effect()
 
     delay = Check(~SELF.has_attacked).to(
-        SELF.kill().to(
-            ENEMIES.hit(3)
-        )
+        SELF.kill()
+        >> ENEMY_MONSTERS.hit(3)
     )
 
 

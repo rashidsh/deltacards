@@ -523,3 +523,20 @@ class ShatteredRose(Artifact):
                 >> SELF.update_artifact_counter(-SELF.counter)
             )
         )
+
+
+@artifact(90)
+class TheFinalTragedy(Artifact):
+    name = "The Final Tragedy"
+    rarity = ArtifactRarity.TOKEN
+
+    _murals = ("Blade Prophecy", "Roots Prophecy", "Lancer Prophecy", "Heroes Prophecy")
+
+    def turn_start(self, ctx, **kwargs):
+        completed_quests = {
+            artifact.name
+            for artifact in ctx.game.player(self.controller_id).artifacts
+            if artifact.is_quest and artifact.counter >= type(artifact).quest_goal
+        }
+        if all(name in completed_quests for name in self._murals):
+            yield OPPONENT.kill()

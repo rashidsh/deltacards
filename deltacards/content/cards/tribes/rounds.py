@@ -3,7 +3,7 @@ from deltacards.dsl.api import *
 
 @card(818)
 class TheFirstRound(Spell):
-    targets = ENEMIES
+    targets = ALLIES | ENEMIES
 
     magic = TARGET.hit(1)
 
@@ -12,7 +12,7 @@ class TheFirstRound(Spell):
 
 @card(819)
 class TheSecondRound(Spell):
-    targets = ENEMIES
+    targets = ALLIES | ENEMIES
 
     magic = TARGET.hit(2)
 
@@ -21,7 +21,7 @@ class TheSecondRound(Spell):
 
 @card(820)
 class TheThirdRound(Spell):
-    targets = ENEMIES
+    targets = ALLIES | ENEMIES
 
     magic = TARGET.hit(3)
 
@@ -30,7 +30,7 @@ class TheThirdRound(Spell):
 
 @card(821)
 class TheFourthRound(Spell):
-    targets = ENEMIES
+    targets = ALLIES | ENEMIES
 
     magic = TARGET.hit(4)
 
@@ -39,7 +39,7 @@ class TheFourthRound(Spell):
 
 @card(822)
 class TheFifthRound(Spell):
-    targets = ENEMIES
+    targets = ALLIES | ENEMIES
 
     magic = TARGET.hit(5)
 

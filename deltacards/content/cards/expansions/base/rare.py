@@ -21,9 +21,30 @@ class SoSorry(Monster):
 
 @card(49)
 class Glyde(Monster):
-    magic = SELF.buff(
-        attack=COUNT(HAND),
-        hp=COUNT(HAND)
+    each: Var[Card] = Var(Card)
+
+    def _steal_from(hand, each=each):
+        # 1 ATK and 1 HP from each monster, only what it can give (min. 1 HP); Glyde gains what it took.
+        return ForEach(
+            hand & IS_MONSTER,
+            var=each,
+            effect=(
+                Check(each.attack >= 1).to(
+                    each.buff(attack=-1) >> SELF.buff(attack=+1)
+                )
+                >> Check(each.hp >= 2).to(
+                    each.buff(hp=-1) >> SELF.buff(hp=+1)
+                )
+            ),
+        )
+
+    # Program (4) is paid whenever it can do something: 4+ G left and a monster in the enemy hand.
+    magic = Check(EXISTS(OPPONENT_HAND & IS_MONSTER)).to(
+        Program(4).to(
+            _steal_from(OPPONENT_HAND),
+            else_=_steal_from(HAND),
+        ),
+        else_=_steal_from(HAND),
     )
 
 
@@ -93,7 +114,7 @@ class Garbage(Monster):
 @card(135)
 class BigMouth(Monster):
     _effect = ((ENEMY_MONSTERS & (COST <= 2)) >> RANDOM(1)).kill().to(
-        YOU.heal(2)
+        YOU.heal(3)
     )
 
     magic = _effect
@@ -309,8 +330,8 @@ class TrashTornado(Monster):
     magic = SELF.schedule_delay_effect()
 
     delay = (
-        LOOP_COPY.buff(attack=+1, hp=+1)
-        >> LOOP_COPY.to_deck()
+        (LOOP_COPY & HAND).buff(attack=+1, hp=+1)
+        >> (LOOP_COPY & HAND).to_deck()
     )
 
 
@@ -397,10 +418,8 @@ class Coffin(Monster):
 
 @card(216)
 class FireTrap(Monster):
-    turn_start = (
-        (ENEMY_SLOTS & EMPTY_SLOT)
-        >> RANDOM(1)
-    ).enchant(
+    # Any enemy slot, occupied or not; an enchantment already there is replaced.
+    turn_end = (ENEMY_SLOTS >> RANDOM(1)).enchant(
         ENCHANTMENT_BY_NAME("The Flame")
     )
 
@@ -845,3 +864,8 @@ class RecycleBin(Monster):
             )
         )
     )
+
+
+@card(1005)
+class SteamVent(Monster):
+    dust = DEATH_SLOT.enchant(ENCHANTMENT_BY_NAME("Gathering Steam"))

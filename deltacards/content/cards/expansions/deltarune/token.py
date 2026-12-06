@@ -344,8 +344,6 @@ class MsPipis(Monster):
 
 @card(725)
 class ShadowCrystal(Spell):
-    generated_card: Var[Card] = Var(Card)
-
     magic = YOU.choose(
         (
             CARD_LIBRARY
@@ -354,11 +352,8 @@ class ShadowCrystal(Spell):
             & (TEMPLATE_NAME != "Seam")
         ) >> GENERATE_CARD()
     ).to(
-        SetVar(var=generated_card, value=CHOICE_SELECTED)
-        >> SELF.schedule_delay_effect()
+        CHOICE_SELECTED.to_hand()
     )
-
-    delay = generated_card.to_hand()
 
 
 @card(736)
@@ -559,7 +554,7 @@ class BlackKnife(Spell):
         SELF.erase()
         >> YOU.draw_next()
         >> For(
-            6,
+            4,
             effect=Check(COUNT(ALLY_MONSTERS) > 0).to(
                 (ALLY_MONSTERS >> RANDOM(1)).hit(1),
                 else_=SetVar(
@@ -681,8 +676,29 @@ class OurOMEGA(Spell):
         ) >> GENERATE_CARD()
     ).to(
         SetVar(var=chosen_card, value=CHOICE_SELECTED)
+        >> chosen_card.buff(cost=-1, attack=+1, hp=+1)
         >> chosen_card.to_hand()
         >> SELF.schedule_delay_effect()
     )
 
     delay = (chosen_card & HAND).to_deck()
+
+
+@card(1030)
+class RudeBuster(Spell):
+    magic = (
+        Check(EXISTS(DECK)).to(
+            YOU.choose(DECK).to(CHOICE_SELECTED.erase())
+        )
+        >> ((ENEMY_MONSTERS & (HP == MAXVAL(ENEMY_MONSTERS, HP))) >> RANDOM(1)).hit(4)
+        >> Check(~EXISTS(DECK)).to(
+            LOOP_COPY.turn_into(GENERATE_CARD("Red Buster"))
+        )
+    )
+
+
+@card(1031)
+class RedBuster(Spell):
+    targets = ALLIES | ENEMIES
+
+    magic = TARGET.hit(10)

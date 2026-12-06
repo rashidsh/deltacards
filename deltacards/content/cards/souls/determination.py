@@ -98,10 +98,10 @@ class StarBlazing(Spell):
 
 @card(70)
 class HyperGoner(Spell):
-    # TODO update kill order
     targets = ENEMY_MONSTERS
 
-    magic = (ALL_MONSTERS & ~TARGET).kill()
+    # Kill order (Undercards): the enemy side left to right, then your side left to right.
+    magic = ((ENEMY_MONSTERS & ~TARGET) | ALLY_MONSTERS).kill()
 
 
 @card(129)
