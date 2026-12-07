@@ -1,5 +1,4 @@
 from deltacards.dsl.api import *
-from deltacards.model.templates import MonsterTemplate
 
 
 @card(264)
