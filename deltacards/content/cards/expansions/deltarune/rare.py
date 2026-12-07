@@ -944,10 +944,9 @@ class WindStruggler(Monster):
 
 @card(1001)
 class Balthizard(Monster):
-    magic = Check(EXISTS(HAND)).to(
-        YOU.choose(HAND).to(
-            CHOICE_SELECTED.erase()
-            >> (GENERATE_CARD("Toxic Spores").summon() * 3)
+    magic = YOU.choose(HAND).to(
+        CHOICE_SELECTED.erase().to(
+            GENERATE_CARD("Toxic Spores").summon() * 3
         )
     )
 
