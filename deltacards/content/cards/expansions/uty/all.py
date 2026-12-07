@@ -738,6 +738,5 @@ class TheShufflers(Monster):
 
     magic = (
         SetVar(var=copied_card, value=TARGET >> COPY())
-        >> copied_card.set_stats(attack=3, hp=3)
-        >> copied_card.summon()
+        >> copied_card.summon(attack=3, hp=3)
     )
