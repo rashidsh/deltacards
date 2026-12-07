@@ -247,13 +247,21 @@ class TheDragon(QuestArtifact):
 
     def turn_end(self, ctx, **kwargs):
         player = ctx.game.player(self.controller_id)
-        to_draw = min(3 - len(player.hand), len(player.deck))
-        if to_draw <= 0:
+        cards_drawn = 0
+
+        while len(player.hand) < 3 and len(player.deck) > 0:
+            result = yield YOU.draw_next()
+
+            if not result.success:
+                break
+
+            cards_drawn += 1
+
+        if cards_drawn == 0:
             return
 
-        yield For(to_draw, YOU.draw_next())
         yield (
-            SELF.update_artifact_counter(LEAST(to_draw, SELF.quest_goal - SELF.counter))
+            SELF.update_artifact_counter(LEAST(cards_drawn, SELF.quest_goal - SELF.counter))
             >> Check(SELF.counter >= SELF.quest_goal).to(
                 GENERATE_CARD("Rude Buster").to_hand()
                 >> SELF.toggle_artifact(False)
