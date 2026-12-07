@@ -690,7 +690,7 @@ class RudeBuster(Spell):
         Check(EXISTS(DECK)).to(
             YOU.choose(DECK).to(CHOICE_SELECTED.erase())
         )
-        >> ((ENEMY_MONSTERS & (HP == MAXVAL(ENEMY_MONSTERS, HP))) >> RANDOM(1)).hit(4)
+        >> ((ENEMY_MONSTERS & (HP == MAXVAL(ENEMY_MONSTERS, HP, default=0))) >> RANDOM(1)).hit(4)
         >> Check(~EXISTS(DECK)).to(
             LOOP_COPY.turn_into(GENERATE_CARD("Red Buster"))
         )
