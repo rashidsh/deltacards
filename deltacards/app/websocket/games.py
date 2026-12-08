@@ -466,7 +466,7 @@ class GameRegistry:
         self,
         *,
         content: ContentCatalog,
-        human_deck_spec: str,
+        human_deck_spec: str | None,
     ) -> tuple[HostedGame, str]:
         async with self._lock:
             while True:

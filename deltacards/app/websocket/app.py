@@ -121,11 +121,6 @@ async def decode_json_request(
         )
 
 
-def get_random_beginner_deck():
-    deck_name = random.choice(tuple(BEGINNER_DECKS.keys()))
-    return BEGINNER_DECKS[deck_name]
-
-
 class WebSocketApplication:
     def __init__(
         self,
@@ -479,7 +474,7 @@ def create_app(config: ServerConfig | None = None) -> FastAPI:
         try:
             hosted, token = await application.registry.create_custom_game(
                 content=build.catalog,
-                human_deck_spec=deck.strip() or json.dumps(get_random_beginner_deck()),
+                human_deck_spec=deck.strip() or None,
             )
         except (KeyError, TypeError, ValueError):
             return json_response(
