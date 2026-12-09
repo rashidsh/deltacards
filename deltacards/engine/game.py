@@ -164,6 +164,7 @@ class Game:
         # Game over state
         self.game_over = False
         self.dead_players: set[PlayerId] = set()
+        self.saved_board = None  # SaveBoard / LoadBoard (Omega Flowey, Load): one save per game
         self.termination_reason: str | None = None
 
         self.turn = 1

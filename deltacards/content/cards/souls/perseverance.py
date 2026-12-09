@@ -45,7 +45,7 @@ class ButtercupTreat(Spell):
 
 @card(89)
 class PollutantGas(Spell):
-    magic = For(2, GENERATE_CARD("Toxic Cloud").summon())
+    magic = For(2, GENERATE_CARD("Toxic Spores").summon())
 
 
 @card(90)

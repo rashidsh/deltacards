@@ -3,17 +3,8 @@ from deltacards.dsl.api import *
 
 @card(263)
 class Kris(Monster):
+    last_refresh_turn: StateVar[int | None] = StateVar(default=None)
     drawn_monster: Var[Card] = Var(Card)
-
-    turn_end = (
-        SetVar(var=drawn_monster, value=(DECK & IS_MONSTER).first())
-        >> YOU.draw(drawn_monster).to(
-            drawn_monster.buff(
-                attack=SELF.buffs.attack,
-                hp=SELF.buffs.max_hp
-            )
-        )
-    )
 
     @on_event(AttackDeclaredResult)
     def on_attack_declared(self, res: AttackDeclaredResult, game, **kwargs):
@@ -24,17 +15,30 @@ class Kris(Monster):
         if not isinstance(defender, Monster):
             return None
 
-        return defender.actions.silence()
+        return (
+            SELF.buff(attack=+1, hp=+1)
+            >> defender.actions.silence()
+            >> SetVar(var=Kris.drawn_monster, value=(DECK & IS_MONSTER).first())
+            >> YOU.draw(Kris.drawn_monster).to(
+                Kris.drawn_monster.buff(
+                    attack=SELF.buffs.attack,
+                    hp=SELF.buffs.max_hp
+                )
+            )
+        )
 
+    # This can attack twice per turn.
     @on_event(AttackResolvedResult)
     def on_attack_resolved(self, res: AttackResolvedResult, game, **kwargs):
-        if res.attacker_id != self.id:
+        if res.attacker_id != self.id or res.attacker_dead:
             return None
 
-        if not res.defender_dead:
-            return None
+        # On the turn it's played it only had Haste (lost when attacking), so it keeps that limit.
+        refresh = SELF.refresh_attacks()
+        if self.age == 0:
+            refresh = refresh >> SELF.add_keyword(HASTE)
 
-        return SELF.buff(attack=+1, hp=+1)
+        return OncePerTurn(Kris.last_refresh_turn, refresh)
 
 
 @card(505)
@@ -66,16 +70,8 @@ class TheVessel(Monster):
 
     magic = (
         SELF.turn_into(GENERATE_CARD("True Vessel"))
-        >> Check(SELF & HAS_STATUS(LOOP)).to(
-            (
-                (LOOP_COPY & HAND).to_deck()
-                >> SetVar(var=copied_card, value=_last_card_played >> COPY())
-                >> Check(copied_card & IS_MONSTER).to(
-                    copied_card.set_stats(hp=GREATEST(copied_card.hp, 1))
-                )
-            ),
-            else_=SetVar(var=copied_card, value=_last_card_played >> EXACT_COPY())
-        )
+        >> (LOOP_COPY & HAND).to_deck()
+        >> SetVar(var=copied_card, value=_last_card_played >> COPY())
         >> copied_card.to_hand()
     )
 

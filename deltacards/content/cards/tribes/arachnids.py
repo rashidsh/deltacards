@@ -6,9 +6,7 @@ ARACHNID = HAS_TRIBE(Tribe.ARACHNID)
 
 @card(55)
 class Muffet(Monster):
-    magic = SELF.schedule_delay_effect()
-
-    delay = (
+    magic = (
         GENERATE_CARD("Spider Donut").to_hand()
         >> GENERATE_CARD("Spider Croissant").to_deck()
     )

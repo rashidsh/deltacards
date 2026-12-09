@@ -51,6 +51,8 @@ if TYPE_CHECKING:
 
 
 __all__ = (
+    'SaveBoard',
+    'LoadBoard',
     'Action', 'ActionContext',
     'SetVar', 'SetEntityState', 'Choose', 'Reveal',
     'Hit', 'Heal',
@@ -1946,6 +1948,131 @@ class Enchant(Action):
 
         return ActionOutcome(success=True, results=results)
 
+
+class SaveBoard(Action):
+    """Remember both boards as they are now (Omega Flowey). One save per game, shared by both players."""
+
+    def execute(self, *, ctx, **kwargs):
+        from dataclasses import replace
+
+        game = ctx.game
+        saved = []
+        for player in game.players.values():
+            for pos in range(player.board.MAX_CARDS):
+                card = player.board[pos]
+                if card is None:
+                    continue
+                saved.append(dict(
+                    template_id=card.template.id,
+                    controller_id=card.controller_id,
+                    owner_id=card.owner_id,
+                    pos=pos,
+                    base=replace(card.base),
+                    buffs=replace(card.buffs),
+                    keywords=card.keywords,
+                    statuses=dict(card.statuses),
+                    active_abilities=set(card.active_abilities),
+                    caught_card=card.caught_card,
+                    hp_missing=card.hp_missing,
+                    age=card.age,
+                    has_attacked=card.has_attacked,
+                    creator_id=card.creator_id,
+                    creator_base_identity=card.creator_base_identity,
+                    state=dict(card.state),
+                ))
+
+        saved_enchantments = []
+        for player in game.players.values():
+            for pos in range(player.board.MAX_CARDS):
+                enchantment = game.enchantment_on_slot(game.board_slot(player, pos))
+                if enchantment is None:
+                    continue
+                saved_enchantments.append(dict(
+                    type=type(enchantment),
+                    controller_id=player.id,
+                    pos=pos,
+                    counter=enchantment.counter,
+                    active=enchantment.active,
+                    creator_id=enchantment.creator_id,
+                    creator_base_identity=enchantment.creator_base_identity,
+                    state=dict(enchantment.state),
+                ))
+
+        game.saved_board = (saved, saved_enchantments)
+        return ActionOutcome(success=True)
+
+
+class LoadBoard(Action):
+    """Replace both boards with the last SaveBoard (Load). Removed monsters don't die; nothing replays."""
+
+    def execute(self, *, ctx, **kwargs):
+        from dataclasses import replace
+
+        game = ctx.game
+        if getattr(game, 'saved_board', None) is None:
+            return ActionOutcome(success=False)
+        saved, saved_enchantments = game.saved_board
+
+        for player in game.players.values():
+            for pos in range(player.board.MAX_CARDS):
+                card = player.board[pos]
+                if card is not None:
+                    game.move_card(card, card.controller_id, CardZone.ERASED)
+
+        for s in saved:
+            card = game.create_card(
+                s['template_id'],
+                controller_id=s['controller_id'],
+                creator_id=s['creator_id'],
+                creator_base_identity=s['creator_base_identity'],
+            )
+            game.move_card(card, s['controller_id'], CardZone.BOARD, pos=s['pos'])
+            card.owner_id = s['owner_id']
+            card.base = replace(s['base'])
+            card.buffs = replace(s['buffs'])
+            card.keywords = s['keywords']
+            card.statuses = dict(s['statuses'])
+            card.active_abilities = set(s['active_abilities'])
+            card.caught_card = s['caught_card']
+            card.hp_missing = s['hp_missing']
+            card.age = s['age']
+            card.has_attacked = s['has_attacked']
+            card.state = dict(s['state'])
+
+        results = []
+        for player in game.players.values():
+            for pos in range(player.board.MAX_CARDS):
+                slot = game.board_slot(player, pos)
+                enchantment = game.enchantment_on_slot(slot)
+                if enchantment is None:
+                    continue
+                snapshot = enchantment.to_snapshot()
+                game.remove_enchantment(enchantment)
+                results.append(EnchantmentRemovedResult(
+                    source_id=ctx.source.id, player_id=player.id, slot_id=slot.id,
+                    slot=slot.to_snapshot(), enchantment_id=enchantment.id, enchantment=snapshot,
+                    reason='replaced',
+                ))
+
+        for s in saved_enchantments:
+            slot = game.board_slot(s['controller_id'], s['pos'])
+            enchantment = game.create_enchantment(
+                s['type'],
+                slot,
+                creator_id=s['creator_id'],
+                creator_base_identity=s['creator_base_identity'],
+            )
+            enchantment.counter = s['counter']
+            enchantment.active = s['active']
+            enchantment.state = dict(s['state'])
+            results.append(BoardSlotEnchantedResult(
+                source_id=ctx.source.id, player_id=slot.controller_id, slot_id=slot.id,
+                slot=slot.to_snapshot(), enchantment_id=enchantment.id,
+                enchantment=enchantment.to_snapshot(), replaced_enchantment=None,
+            ))
+
+        game.rules.invalidate()
+        return ActionOutcome(success=True, results=results)
 
 class RemoveEnchantment(Action):
     target: Arg['Enchantment | BoardSlot'] = Arg(many=True)

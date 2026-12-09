@@ -798,8 +798,12 @@ class TuningFork(Monster):
 
 @card(957)
 class PixelLizard(Monster):
+    # Only gold spent on cards: Program payments have no card (their rarity can't be read).
     turn_end = Check(
-        GOLD_SPENT(player=YOU, scope=THIS_TURN)
+        (
+            GOLD_SPENT(player=YOU, scope=THIS_TURN, reason='play_monster')
+            | GOLD_SPENT(player=YOU, scope=THIS_TURN, reason='play_spell')
+        )
         & TOKEN
         & (TEMPLATE_NAME != "Lightning Bolt")
     ).to(
@@ -929,3 +933,19 @@ class Kawkaw(Monster):
         TARGET.buff(attack=+1, hp=+3)
         >> TARGET.paralyze()
     )
+
+
+@card(1006)
+class Bibliox(Monster):
+    magic = YOU.choose(
+        DISCOVER(IS_SPELL, NON_TOKEN, COST == LEAST(YOU.gold, 12), n=4)
+    ).to(
+        CHOICE_SELECTED.to_hand()
+    )
+
+
+@card(1027)
+class PixelMonster(Monster):
+    targets = ALL_MONSTERS
+
+    magic = TARGET.buff(attack=+1, hp=+1)

@@ -3,14 +3,30 @@ from deltacards.dsl.api import *
 
 @card(264)
 class Ralsei(Monster):
-    copied_card: Var[Card] = Var(Card)
-    targets = HAND & IS_MONSTER & NON_DT
-
-    magic = (
-        SetVar(var=copied_card, value=TARGET >> COPY())
-        >> copied_card.set_base_stats(attack=3, hp=3)
-        >> copied_card.summon()
+    game_start = (
+        YOU.add_artifact(ARTIFACT_BY_NAME("Blade Prophecy"))
+        >> YOU.add_artifact(ARTIFACT_BY_NAME("Roots Prophecy"))
+        >> YOU.add_artifact(ARTIFACT_BY_NAME("Lancer Prophecy"))
+        >> YOU.add_artifact(ARTIFACT_BY_NAME("Heroes Prophecy"))
     )
+
+    @on_event(EntityDamagedResult)
+    def on_entity_damaged(self, res: EntityDamagedResult, game, **kwargs):
+        if res.source_id != self.id:
+            return None
+
+        return YOU.heal(res.amount)
+
+    def magic(self, ctx, **kwargs):
+        if not (YOU & HAS_ARTIFACT("The Final Tragedy")).eval(ctx=ctx):
+            yield YOU.add_artifact(ARTIFACT_BY_NAME("The Final Tragedy"))
+
+        completed_quests = [
+            artifact
+            for artifact in ctx.game.player(self.controller_id).artifacts
+            if artifact.is_quest and artifact.counter >= type(artifact).quest_goal
+        ]
+        yield For(1 + len(completed_quests), ENEMY_MONSTERS.hit(2))
 
 
 @card(265)
@@ -66,10 +82,20 @@ class Noelle(Monster):
 
 @card(280)
 class Susie(Monster):
+    targets = HAND
+
+    erased_cards: Var[TargetSelector] = Var(TargetSelector)
+
+    game_start = YOU.add_artifact(ARTIFACT_BY_NAME("The Dragon"))
+
     magic = (
-        (ALLY_MONSTERS & ~SELF)
-        | FRONT(SELF)
-    ).set_stats(attack=3, hp=3)
+        SetVar(var=erased_cards, value=ADJACENT_IN_HAND(TARGET))
+        >> SELF.buff(
+            attack=COUNT(erased_cards) * 2,
+            hp=COUNT(erased_cards) * 2,
+        )
+        >> erased_cards.erase()
+    )
 
 
 @card(287)
@@ -116,14 +142,23 @@ class Jevil(Monster):
 
 @card(472)
 class Seam(Monster):
-    need = COUNT(
-        (DECK | DUSTPILE)
-        & NON_GENERATED
-        & IS_MONSTER
-        & (RARITY == LEGENDARY)
-    ) == 0
+    def need(self, ctx, **kwargs):
+        # Your starting deck has no LEGENDARY monster other than Seam.
+        cards = ctx.game.content.cards
+        return not any(
+            template_id != self.template_id
+            and isinstance(cards.get(template_id), MonsterTemplate)
+            and cards.get(template_id).rarity is CardRarity.LEGENDARY
+            for template_id in ctx.game.player(self.controller_id).starting_deck_card_ids
+        )
 
-    magic = GENERATE_CARD("Shadow Crystal").to_hand() * 2
+    # Only the first Seam you play in a game (any copy, Generated ones too, or a Seam played again).
+    # (This play isn't in the history yet while its Magic resolves.)
+    magic = Check(
+        COUNT(CARDS_PLAYED(player=YOU) & (TEMPLATE_ID == SELF.template_id)) == 0
+    ).to(
+        GENERATE_CARD("Shadow Crystal").to_hand() * 2
+    )
 
 
 @card(504)
@@ -398,6 +433,8 @@ class ChefRouxls(Monster):
 
 @card(965)
 class Blue(Monster):
+    blue_rose: Var[Card] = Var(Card)
+
     need = (
         SPENT_GOLD_AMOUNT(
             player=YOU,
@@ -411,7 +448,18 @@ class Blue(Monster):
         )
     ) >= 8
 
-    magic = GENERATE_CARD("Blue Rose").summon() * 3
+    magic = For(
+        3,
+        SetVar(var=blue_rose, value=GENERATE_CARD("Blue Rose"))
+        >> Check(EMPTY_SLOTS(BOARD) > 0).to(
+            blue_rose.summon(),
+            else_=(
+                blue_rose.buff(attack=+1, hp=+1)
+                >> blue_rose.add_keyword(HASTE)
+                >> blue_rose.to_hand()
+            )
+        )
+    )
 
 
 @card(970)

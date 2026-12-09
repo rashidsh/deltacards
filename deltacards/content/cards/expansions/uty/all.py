@@ -1,4 +1,5 @@
 from deltacards.dsl.api import *
+from deltacards.dsl.history import HistorySelector
 
 
 @card(808)
@@ -689,3 +690,53 @@ class RaincoatSpider(Monster):
             return None
 
         return GENERATE_CARD("Spider").to_hand()
+
+
+@card(1003)
+class Sousborg(Monster):
+    def dust(self, ctx, **kwargs):
+        excess_damage = 0
+        for result in reversed(ctx.game.log):
+            if isinstance(result, EntityDamagedResult) and result.target_id == self.id and result.killed:
+                excess_damage = result.excess_damage
+                break
+
+        if excess_damage > 0:
+            yield ((HAND & IS_MONSTER) >> RANDOM(excess_damage)).buff(attack=+1, hp=+1)
+
+
+@card(1011)
+class Hermit(Monster):
+    def magic(self, ctx, **kwargs):
+        spells = (DECK & IS_SPELL & NON_TOKEN).eval(ctx=ctx)
+        if not spells:
+            return
+
+        top_cost = max(spell.cost for spell in spells)
+        spell = ctx.game.rng.choice([s for s in spells if s.cost == top_cost])
+
+        yield Cast(card=RESOLVE_ENTITY(spell.id) >> COPY(), controller=YOU, effect_target='random')
+        yield SELF.buff(attack=-top_cost)
+
+
+@card(1012)
+class Dina(Monster):
+    need = SUM(
+        HistorySelector(EntityDamagedResult, target=YOU)
+        | HistorySelector(EntityDamagedResult, target=OPPONENT),
+        AMOUNT,
+    ) >= 18
+
+    magic = ((HAND & IS_MONSTER) >> RANDOM(3)).buff(attack=+2, hp=+2)
+
+
+@card(1029)
+class TheShufflers(Monster):
+    copied_card: Var[Card] = Var(Card)
+
+    targets = HAND & IS_MONSTER & NON_DT
+
+    magic = (
+        SetVar(var=copied_card, value=TARGET >> COPY())
+        >> copied_card.summon(attack=3, hp=3)
+    )

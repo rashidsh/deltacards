@@ -34,11 +34,9 @@ class Ponman(Monster):
 
 @card(313)
 class PonmanStatue(Monster):
-    magic = Check(
-        COUNT(DUSTPILE & PIECE & NON_TOKEN) >= 18
-    ).to(
-        GENERATE_CARD("Ponqueen").to_hand()
-    )
+    need = COUNT(DUSTPILE & PIECE & NON_TOKEN) >= 18
+
+    magic = GENERATE_CARD("Ponqueen").to_hand()
 
 
 @card(394)
