@@ -63,7 +63,11 @@ class Bravery(Soul):
 class Integrity(Soul):
     turn_start = Check(YOU.turn > 10).to(
         YOU.earn_gold(1)
+        >> Check(YOU.turn > 11).to(
+            YOU.earn_gold(1)
+        )
     )
+
     turn_end = Check(YOU.turn > 1).to(
         Check(SPENT_GOLD_THIS_TURN > SPENT_GOLD_LAST_TURN).to(
             YOU.earn_gold(1)

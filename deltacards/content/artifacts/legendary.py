@@ -443,7 +443,7 @@ class GoldWidow(Artifact):
             var=self.generated_card,
             value=GENERATE_CARD("Spider Donut"),
         )
-        yield self.generated_card.set_stats(cost=0)
+        yield self.generated_card.set_stats(cost=2)
         yield self.generated_card.to_hand()
 
         return None
@@ -472,6 +472,6 @@ class PetalFeather(Artifact):
                 & IS_MONSTER
             ) == 3
         ).to(
-            monster.actions.buff(attack=+1, hp=+1)
+            monster.actions.buff(attack=+1)
             >> monster.actions.add_keyword(HASTE)
         )

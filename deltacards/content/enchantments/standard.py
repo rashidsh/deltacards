@@ -334,30 +334,25 @@ class PhotoShoot(Enchantment):
 
     copied_card: Var[Card] = Var(Card)
 
-    def turn_end(self, ctx, **kwargs):
-        game = ctx.game
-        player = game.player(self.controller_id)
-        photo_shoots = [
-            enchantment
-            for pos in range(player.board.MAX_CARDS)
-            if (enchantment := game.enchantment_on_slot(game.board_slot(player, pos))) is not None
-            and enchantment.name == self.name
-        ]
+    _photo_slots = (
+        ALLY_SLOTS
+        & SLOT_HAS_ENCHANTMENT(name)
+    )
 
-        def monster_on(enchantment):
-            monster_id = game.entity(enchantment.slot_id).monster_id
-            return game.entity(monster_id) if monster_id is not None else None
-
-        monsters = [monster_on(e) for e in photo_shoots]
-        if not all(m is not None and m.template.rarity is not CardRarity.DETERMINATION for m in monsters):
-            return
-
-        here = monster_on(self)
-        if here.template_name != "Shuttah":
-            yield (
-                SetVar(var=PhotoShoot.copied_card, value=THIS_SLOT_MONSTER >> COPY())
-                >> PhotoShoot.copied_card.buff(cost=-1)
-                >> PhotoShoot.copied_card.to_hand()
+    turn_end = Check(
+        COUNT(MONSTER_IN_SLOT(_photo_slots) & NON_DT)
+        == COUNT(_photo_slots)
+    ).to(
+        Check(
+            THIS_SLOT_MONSTER
+            & (TEMPLATE_NAME != "Shuttah")
+        ).to(
+            SetVar(
+                var=copied_card,
+                value=THIS_SLOT_MONSTER >> COPY()
             )
-
-        yield SELF.expire_enchantment()
+            >> copied_card.buff(cost=-1)
+            >> copied_card.to_hand()
+        )
+        >> SELF.expire_enchantment()
+    )

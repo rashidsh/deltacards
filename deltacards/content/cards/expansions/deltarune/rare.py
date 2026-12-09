@@ -933,11 +933,8 @@ class WindStruggler(Monster):
             kind=ModKind.DAMAGE,
             layer=DamageLayer.ADD,
             source=self,
-            description="All other monsters take +1 DMG",
-            applies=lambda q: (
-                isinstance(q.target, Monster)
-                and q.target is not self
-            ),
+            description="All monsters take +1 DMG",
+            applies=lambda q: isinstance(q.target, Monster),
             apply=lambda damage, q: damage + 1,
         )
 

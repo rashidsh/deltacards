@@ -8,10 +8,22 @@ class DokiMeter(QuestArtifact):
 
     quest_goal = 15
 
-    turn_start = Check(
-        COUNT(HAND & (TEMPLATE_NAME == "Mew Mew Magic")) == 0
+    _complete_doki = Check(
+        SELF.counter >= SELF.quest_goal
     ).to(
-        GENERATE_CARD("Mew Mew Magic").to_hand()
+        GENERATE_CARD("Pink's Ghost").summon()
+        >> GENERATE_CARD("Pink").to_deck()
+        >> SELF.update_artifact_counter(-SELF.quest_goal)
+    )
+
+    turn_start = (
+        SELF.update_artifact_counter(+1)
+        >> _complete_doki
+        >> Check(
+            COUNT(HAND & (TEMPLATE_NAME == "Mew Mew Magic")) == 0
+        ).to(
+            GENERATE_CARD("Mew Mew Magic").to_hand()
+        )
     )
 
 
@@ -56,6 +68,7 @@ class PowerOfFriendship(QuestArtifact):
                     )
                 )
                 >> PowerOfFriendship.reward_cards.add_keyword(FLOWERY_POWER)
+                >> PowerOfFriendship.reward_cards.buff(cost=-1, attack=+1, hp=+1)
                 >> AddToHandOrDeck(PowerOfFriendship.reward_cards)
                 >> SELF.toggle_artifact(False)
             )

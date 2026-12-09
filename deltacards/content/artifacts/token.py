@@ -503,9 +503,6 @@ class ShatteredRose(Artifact):
 
     @on_event(MonsterKilledResult)
     def on_monster_killed(self, res: MonsterKilledResult, game, **kwargs):
-        if res.turn_player_id != self.controller_id:
-            return None
-
         killer = game.entity(res.killer_id)
         if not isinstance(killer, Monster):
             return None
@@ -513,12 +510,9 @@ class ShatteredRose(Artifact):
         if res.killer.controller_id != self.controller_id:
             return None
 
-        if res.killer_id == res.monster_id:
-            return None
-
         return (
             SELF.update_artifact_counter(+1)
-            >> Check(SELF.counter >= 5).to(
+            >> Check(SELF.counter >= 6).to(
                 GENERATE_CARD("Ice Crystal").to_hand()
                 >> SELF.update_artifact_counter(-SELF.counter)
             )

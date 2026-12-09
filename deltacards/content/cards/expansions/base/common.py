@@ -533,7 +533,7 @@ class GameBomb(Monster):
 
 @card(523)
 class SnoringMonsters(Monster):
-    targets = ALL_MONSTERS
+    targets = ALLIES | ENEMIES
 
     magic = TARGET.hit(4)
 
