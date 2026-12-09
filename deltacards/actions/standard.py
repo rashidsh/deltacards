@@ -1448,22 +1448,7 @@ class TriggerAbility(Action):
                     ability=ability,
                 ),
             ),
-            action_calls=[
-                ActionCall(
-                    effect,
-                    source=target,
-                    vars=ctx.vars.copy(),
-                    # A Dust triggered by an effect (e.g. Zenith Martlet) has no killer or death slot.
-                    env=(
-                        {
-                            'killer': ctx.env.get('killer'),
-                            'death_slot': ctx.env.get('death_slot'),
-                        }
-                        if ability is Ability.DUST
-                        else {}
-                    ),
-                )
-            ],
+            action_calls=[ActionCall(effect, source=target, vars=ctx.vars.copy())],
         )
 
 

@@ -1,4 +1,3 @@
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -9,7 +8,6 @@ from deltacards.actions.standard import (
     PlayerEndTurnAction,
     PlayerStartTurnAction,
     TriggerAbility,
-    TriggerEventReaction,
 )
 from deltacards.actions.standard import Attack as AttackAction
 from deltacards.engine.action_log import ActionLogRecord
@@ -80,16 +78,7 @@ StepListener = Callable[[EngineUpdate], None]
 
 
 class GameRunner:
-    # Last-resort cap per call. Kept well above what ACTION_REPEAT_LIMIT needs (50 repeats of a
-    # loop can take ~1,000 steps), so trigger loops are stopped by the action limit, not this.
-    MAX_STEPS = 10_000
-
-    # Undercards' action limit: within one player action, the same card effect triggering more than
-    # 50 times is treated as an endless loop (two cards that keep triggering each other, e.g. one
-    # that kills monsters summoned next to it and one that summons a monster after each death).
-    # Past the limit, further triggers of that effect are skipped until the action has finished;
-    # the rest of the action resolves as usual.
-    ACTION_REPEAT_LIMIT = 50
+    MAX_STEPS = 1_000
 
     def __init__(
         self,
@@ -101,7 +90,6 @@ class GameRunner:
         self.game = game
         self.no_initial_shuffle = no_initial_shuffle  # used for testing
         self.validate_invariants = validate_invariants
-        self._trigger_counts: Counter = Counter()  # per player action, see ACTION_REPEAT_LIMIT
 
     # --------------------
     # Setup phase
@@ -248,27 +236,8 @@ class GameRunner:
     # Engine step API
     # --------------------
 
-    def _over_action_limit(self, action) -> bool:
-        # Arguments may still be selectors/expressions here: those are keyed by their text.
-        def part(x):
-            entity_id = getattr(x, 'id', None)
-            return entity_id if isinstance(entity_id, (int, PlayerId)) else repr(x)
-
-        if isinstance(action, TriggerAbility):
-            key = ('ability', part(action.target), repr(action.ability))
-        elif isinstance(action, TriggerEventReaction):
-            key = ('reaction', part(action.entity))
-        else:
-            return False
-
-        self._trigger_counts[key] += 1
-        return self._trigger_counts[key] > self.ACTION_REPEAT_LIMIT
-
     def _resolve_one(self) -> list[ActionResult]:
         pending = self.game.resolution_stack.pop()
-
-        if self._over_action_limit(pending.action):
-            return []
 
         try:
             results = self.game._resolve_one(pending)
@@ -326,7 +295,6 @@ class GameRunner:
 
         # Open game state: request turn player's action
         assert len(self.game.stack) == 0, self.game.stack
-        self._trigger_counts.clear()  # the previous action has finished resolving
         req = PendingPlayerActionRequest(
             request_id=self.game.alloc_request_id(),
             player_id=self.game.turn_player.id,

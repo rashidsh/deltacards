@@ -84,5 +84,5 @@ class ServerConfig:
     max_message_size: int = 4 * 1024
     max_content_request_size: int = 1 * 1024 * 1024
     scripted_match_lifetime_seconds: int = 60 * 60
-    max_resolution_steps_per_command: int = 10_000  # trigger loops stop at GameRunner.ACTION_REPEAT_LIMIT first
+    max_resolution_steps_per_command: int = 1_000
     battle_log_limit: int = 250
