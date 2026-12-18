@@ -330,6 +330,7 @@ class FortuneTeller(Monster):
 class SnakeMiner(Monster):
     _effect = GENERATE_CARD("Crystal Shard").to_hand()
 
+    magic = SELF.schedule_delay_effect()
     delay = _effect
     bullseye = _effect
 
@@ -590,17 +591,12 @@ class WildRevolver(Spell):
     monster_to_buff: Var[TargetSelector] = Var(TargetSelector)
 
     magic = TARGET.hit(6).store_result(hit_result).to(
-        For(
-            hit_result.excess_damage,
-            (
-                SetVar(
-                    var=monster_to_buff,
-                    value=(HAND & IS_MONSTER) >> RANDOM(hit_result.excess_damage),
-                )
-                >> monster_to_buff.buff(cost=-1, attack=+1, hp=+1)
-                >> monster_to_buff.add_keyword(WANTED)
-            )
+        SetVar(
+            var=monster_to_buff,
+            value=(HAND & IS_MONSTER) >> RANDOM(hit_result.excess_damage),
         )
+        >> monster_to_buff.buff(cost=-1, attack=+1, hp=+1)
+        >> monster_to_buff.add_keyword(WANTED)
     )
 
 
@@ -708,14 +704,14 @@ class Sousborg(Monster):
 @card(1011)
 class Hermit(Monster):
     def magic(self, ctx, **kwargs):
-        spells = (DECK & IS_SPELL & NON_TOKEN).eval(ctx=ctx)
+        spells = ((DECK | HAND) & IS_SPELL).eval(ctx=ctx)
         if not spells:
             return
 
         top_cost = max(spell.cost for spell in spells)
         spell = ctx.game.rng.choice([s for s in spells if s.cost == top_cost])
 
-        yield Cast(card=RESOLVE_ENTITY(spell.id) >> COPY(), controller=YOU, effect_target='random')
+        yield Cast(card=RESOLVE_ENTITY(spell.id), controller=YOU, effect_target='random')
         yield SELF.buff(attack=-top_cost)
 
 

@@ -88,12 +88,19 @@ class Astigmatism(Monster):
 
 @card(27)
 class Whimsalot(Monster):
-    magic = (HAND & IS_MONSTER).buff(
-        cost=-1,
-        attack=-1,
-        hp=-1,
-        min_attack=1,
-        min_hp=1,
+    monster: Var[Card] = Var(Card)
+
+    # The min. 1/1 only stops the -1/-1 from going below 1: a 0 ATK monster stays at 0 ATK.
+    magic = ForEach(
+        HAND & IS_MONSTER,
+        var=monster,
+        effect=monster.buff(
+            cost=-1,
+            attack=-1,
+            hp=-1,
+            min_attack=LEAST(1, monster.attack),
+            min_hp=LEAST(1, monster.hp),
+        ),
     )
 
 
@@ -491,19 +498,15 @@ class SnailBucket(Monster):
 
 @card(495)
 class CrossBomb(Monster):
-    front_monster: Var[TargetSelector] = Var(TargetSelector)
-    hit_result: Var[StepResult] = Var(StepResult)
+    def dust(self, ctx, **kwargs):
+        # This is no longer on the board, so find the monster in front of the slot it died in.
+        death_slot = ctx.env.get('death_slot')
+        if death_slot is None:
+            return
 
-    turn_start = (
-        SetVar(var=front_monster, value=FRONT(SELF))
-        >> Check(front_monster).to(
-            SELF.kill().to(
-                front_monster.hit(5).store_result(hit_result).to(
-                    OPPONENT.hit(hit_result.excess_damage)
-                )
-            )
-        )
-    )
+        front_monster = ctx.game.player(self.controller_id).opponent.board[death_slot.pos]
+        if front_monster is not None:
+            yield front_monster.actions.hit(3)
 
 
 @card(499)
@@ -662,7 +665,7 @@ class OverlordMigosp(Monster):
         if ctx.game.turn_player.id == self.controller_id:
             return None
 
-        return GENERATE_CARD("Migosp").summon()
+        return GENERATE_CARD("Migosp").summon(attack=2, hp=2)
 
 
 @card(563)

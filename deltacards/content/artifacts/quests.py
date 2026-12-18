@@ -141,14 +141,20 @@ class BladeProphecy(QuestArtifact):
     name = "Blade Prophecy"
     rarity = ArtifactRarity.TOKEN
 
-    quest_goal = 30
+    quest_goal = 7
 
     reward_cards: Var[TargetSelector] = Var(TargetSelector)
 
-    @on_event(AttackDeclaredResult)
-    def on_attack_declared(self, res: AttackDeclaredResult, game, **kwargs):
+    @on_event(AttackResolvedResult)
+    def on_attack_resolved(self, res: AttackResolvedResult, game, **kwargs):
         attacker = game.entity(res.attacker_id)
         if not isinstance(attacker, Monster) or attacker.controller_id != self.controller_id:
+            return None
+
+        if res.defender_id != game.player(self.controller_id).opponent.id:
+            return None
+
+        if attacker.template.has_keyword(CHARGE):
             return None
 
         return (
@@ -170,7 +176,7 @@ class RootsProphecy(QuestArtifact):
     name = "Roots Prophecy"
     rarity = ArtifactRarity.TOKEN
 
-    quest_goal = 99
+    quest_goal = 110
 
     @on_event(EntityDamagedResult)
     def on_entity_damaged(self, res: EntityDamagedResult, game, **kwargs):
@@ -181,6 +187,9 @@ class RootsProphecy(QuestArtifact):
         dealt = res.amount - res.excess_damage
         if dealt <= 0:
             return None
+
+        if isinstance(res.target_id, PlayerId):
+            dealt *= 2
 
         return (
             SELF.update_artifact_counter(LEAST(dealt, SELF.quest_goal - SELF.counter))
@@ -242,6 +251,9 @@ class HeroesProphecy(QuestArtifact):
         if not isinstance(played_card, Monster) or played_card.template.cost < 9:
             return None
 
+        if played_card.is_generated:
+            return None
+
         return (
             SELF.update_artifact_counter(+1)
             >> Check(SELF.counter >= SELF.quest_goal).to(
@@ -256,13 +268,13 @@ class TheDragon(QuestArtifact):
     name = "The Dragon"
     rarity = ArtifactRarity.TOKEN
 
-    quest_goal = 7
+    quest_goal = 6
 
     def turn_end(self, ctx, **kwargs):
         player = ctx.game.player(self.controller_id)
         cards_drawn = 0
 
-        while len(player.hand) < 3 and len(player.deck) > 0:
+        while len(player.hand) < 2 and len(player.deck) > 0:
             result = yield YOU.draw_next()
 
             if not result.success:

@@ -214,7 +214,7 @@ class EliminationDuck(Monster):
 
 @card(581)
 class GoldenMascot(Monster):
-    dust = GENERATE_CARD("Final Pack").to_hand()
+    dust = GENERATE_CARD("Super Pack").to_hand()
 
 
 @card(584)
@@ -540,6 +540,8 @@ class Spamequin(Monster):
 
 @card(883)
 class PixelLancer(Monster):
+    magic = SELF.schedule_delay_effect()
+
     delay = Cast(
         card=GENERATE_CARD("Spade"),
         controller=YOU,
@@ -656,7 +658,7 @@ class ZootRalsei(Monster):
 
         return (
             SetVar(var=self.copied_card, value=RESOLVE_ENTITY(res.monster_id) >> COPY())
-            >> self.copied_card.set_base_stats(attack=2, hp=3)
+            >> self.copied_card.set_base_stats(attack=3, hp=3)
             >> self.copied_card.summon()
         )
 
@@ -909,7 +911,7 @@ class Cakes(Monster):
 
     magic = (
         SetVar(var=generated_card, value=GENERATE_CARD("Cake"))
-        >> generated_card.set_stats(attack=2, hp=2)
+        >> generated_card.set_base_stats(attack=2, hp=2)
         >> generated_card.to_hand()
         >> SetEntityState(state_var=cake_id, value=generated_card.id)
     )

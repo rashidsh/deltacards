@@ -130,7 +130,7 @@ class RoaringKnight(Monster):
         >> Check((damage_not_dealt // 10) > 0).to(
             GENERATE_CARD("Black Knife", controller=OPPONENT).to_deck(
                 controller=OPPONENT,
-                pos=RANGE(1, COUNT(DECK) + 1) >> RANDOM(1)
+                pos=RANGE(1, COUNT(OPPONENT_DECK) + 1) >> RANDOM(1)
             ) * (damage_not_dealt // 10)
         )
     )

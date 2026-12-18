@@ -104,6 +104,61 @@ class Economics(Artifact):
         )
 
 
+@artifact(43)
+class UltimateFusion(Artifact):
+    name = "Ultimate Fusion"
+    rarity = ArtifactRarity.TOKEN
+    initial_counter = 7
+
+    _thrashing_parts = (
+        CARD_LIBRARY
+        & IS_MONSTER
+        & HAS_TRIBE(Tribe.THRASHING_PART)
+        & ~HAS_TRIBE(Tribe.ALL)
+    )
+
+    turn_start = Check(
+        (YOU.turn % 2 == 0)
+        & (YOU.turn <= 15)
+    ).to(
+        HAND.last().to_deck(pos='top')
+        >> GENERATE_CARD(
+            (_thrashing_parts >> SORT_BY(COST))[(YOU.turn // 2) - 1]
+        ).to_hand()
+    )
+
+    @on_event(MonsterSummonedResult)
+    def on_monster_summoned(self, res: MonsterSummonedResult, game, **kwargs):
+        if res.monster.controller_id != self.controller_id:
+            return None
+
+        if not res.monster.has_tribe(Tribe.THRASHING_PART):
+            return None
+
+        if res.monster.has_tribe(Tribe.ALL):
+            return None
+
+        for old_res in game.log:
+            if not isinstance(old_res, MonsterSummonedResult):
+                continue
+
+            if old_res.id == res.id:
+                continue
+
+            if old_res.monster.controller_id != self.controller_id:
+                continue
+
+            if old_res.monster.template.id == res.monster.template.id:
+                return None
+
+        return SELF.update_artifact_counter(-1)
+
+    turn_end = Check(SELF.counter == 0).to(
+        GENERATE_CARD("Final Gambit!").to_deck(pos='top')
+        >> SELF.toggle_artifact(False)
+    )
+
+
 @artifact(44)
 class Hail(Artifact):
     name = "Hail"
@@ -175,6 +230,26 @@ class Freedom(Artifact):
                 return None
 
         return SELF.update_artifact_counter(+1)
+
+
+@artifact(46)
+class FreeKromer(Artifact):
+    name = "FREE KROMER"
+    rarity = ArtifactRarity.TOKEN
+
+    turn_start = Check(SELF.counter <= 3).to(
+        Check(COUNT(HAND) >= MAX_HAND_SIZE).to(
+            HAND.last().to_deck()
+        )
+        >> GENERATE_CARD("Irresistible Deal").to_hand()
+    )
+
+    turn_end = Check(HAND & (TEMPLATE_NAME == "Irresistible Deal")).to(
+        Cast(
+            card=GENERATE_CARD("BIG SHOT!!!"),
+            controller=YOU,
+        )
+    )
 
 
 @artifact(47)
@@ -259,18 +334,6 @@ class WornDagger(Artifact):
             return None
 
         return SELF.update_artifact_counter(+1)
-
-
-@artifact(61)
-class BraveAx(Artifact):
-    name = "Brave Ax"
-    rarity = ArtifactRarity.TOKEN
-
-    game_start = GENERATE_CARD("Recruitment").to_hand()
-
-    turn_end = Check(YOU.turn == 7).to(
-        ALLY_MONSTERS.buff(attack=+1, hp=+1)
-    )
 
 
 @artifact(62)
