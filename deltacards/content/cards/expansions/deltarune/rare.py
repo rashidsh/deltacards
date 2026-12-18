@@ -110,7 +110,7 @@ class NormalNPC(Monster):
 
 @card(292)
 class TheWarrior(Monster):
-    magic = SELF.hit(5)
+    magic = (ALL_MONSTERS & (ATTACK >= 4)).hit(3)
 
 
 @card(293)
@@ -132,9 +132,13 @@ class Catti(Monster):
 
 @card(384)
 class CloverHead(Monster):
-    targets = ALLY_MONSTERS & HAS_ABILITY(TURBO)
+    targets = ALLIES | ENEMIES
 
-    magic = (TARGET >> COPY()).to_deck(pos='top')
+    magic = (
+        TARGET.hit(1)
+        >> YOU.heal(1)
+        >> YOU.draw_next()
+    )
 
 
 @card(385)
@@ -976,3 +980,25 @@ class TitanMaw(Monster):
 @card(1025)
 class RedWisp(Monster):
     turn_end = ((ALLY_MONSTERS & ~SELF) >> RANDOM(1)).buff(attack=+1)
+
+
+@card(1033)
+class MuttlerTombstone(Monster):
+    dustpile_cards: Var[TargetSelector] = Var(TargetSelector)
+    copied_cards: Var[TargetSelector] = Var(TargetSelector)
+
+    magic = (
+        SetVar(
+            var=dustpile_cards,
+            value=(
+                DUSTPILE
+                & IS_MONSTER
+                & NON_GENERATED
+                & HAS_ABILITY(DUST)
+                & (COST <= 3)
+            ) >> RANDOM(2),
+        )
+        >> SetVar(var=copied_cards, value=dustpile_cards >> COPY())
+        >> dustpile_cards.erase()
+        >> copied_cards.summon()
+    )

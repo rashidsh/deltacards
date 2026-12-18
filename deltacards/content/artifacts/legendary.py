@@ -125,24 +125,6 @@ class Collection(Artifact):
         return None
 
 
-@artifact(32)
-class Seedlings(Artifact):
-    name = "Seedlings"
-    rarity = ArtifactRarity.LEGENDARY
-
-    generated_card: Var[Card] = Var(Card)
-
-    _dustpile_targets = DUSTPILE & IS_MONSTER & NON_TOKEN
-
-    turn_end = Check(
-        (COUNT(_dustpile_targets) >= 6)
-        & (EMPTY_SLOTS(BOARD) > 0)
-    ).to(
-        _dustpile_targets[:6].erase()
-        >> GENERATE_CARD("Blue Rose").summon(attack=3, hp=3)
-    )
-
-
 @artifact(34)
 class DarkFountain(Artifact):
     name = "Dark Fountain"
@@ -231,81 +213,6 @@ class Reverberation(Artifact):
         return monster.actions.trigger_ability(TURBO)
 
 
-@artifact(43)
-class UltimateFusion(Artifact):
-    name = "Ultimate Fusion"
-    rarity = ArtifactRarity.LEGENDARY
-    initial_counter = 7
-
-    _thrashing_parts = (
-        CARD_LIBRARY
-        & IS_MONSTER
-        & HAS_TRIBE(Tribe.THRASHING_PART)
-        & ~HAS_TRIBE(Tribe.ALL)
-    )
-
-    turn_start = Check(
-        (YOU.turn % 2 == 0)
-        & (YOU.turn <= 15)
-    ).to(
-        HAND.last().to_deck(pos='top')
-        >> GENERATE_CARD(
-            (_thrashing_parts >> SORT_BY(COST))[(YOU.turn // 2) - 1]
-        ).to_hand()
-    )
-
-    @on_event(MonsterSummonedResult)
-    def on_monster_summoned(self, res: MonsterSummonedResult, game, **kwargs):
-        if res.monster.controller_id != self.controller_id:
-            return None
-
-        if not res.monster.has_tribe(Tribe.THRASHING_PART):
-            return None
-
-        if res.monster.has_tribe(Tribe.ALL):
-            return None
-
-        for old_res in game.log:
-            if not isinstance(old_res, MonsterSummonedResult):
-                continue
-
-            if old_res.id == res.id:
-                continue
-
-            if old_res.monster.controller_id != self.controller_id:
-                continue
-
-            if old_res.monster.template.id == res.monster.template.id:
-                return None
-
-        return SELF.update_artifact_counter(-1)
-
-    turn_end = Check(SELF.counter == 0).to(
-        GENERATE_CARD("Final Gambit!").to_deck(pos='top')
-        >> SELF.toggle_artifact(False)
-    )
-
-
-@artifact(46)
-class FreeKromer(Artifact):
-    name = "FREE KROMER"
-    rarity = ArtifactRarity.LEGENDARY
-
-    turn_start = Check(SELF.counter <= 3).to(
-        Check(COUNT(HAND) >= MAX_HAND_SIZE).to(
-            HAND.last().to_deck()
-        )
-        >> GENERATE_CARD("Irresistible Deal").to_hand()
-    )
-
-    turn_end = Check(HAND & (TEMPLATE_NAME == "Irresistible Deal")).to(
-        Cast(
-            card=GENERATE_CARD("BIG SHOT!!!"),
-            controller=YOU,
-        )
-    )
-
-
 @artifact(48)
 class Dealmaker(Artifact):
     name = "Dealmaker"
@@ -384,7 +291,6 @@ class SeamsSeap(Artifact):
     name = "Seam's Seap"
     rarity = ArtifactRarity.LEGENDARY
 
-    generated_card: Var[TargetSelector] = Var(TargetSelector)
     last_counter_turn: StateVar[int | None] = StateVar(default=None)
 
     @on_event(CardPlayedResult)
@@ -402,12 +308,7 @@ class SeamsSeap(Artifact):
 
     turn_start = Check(SELF.counter >= 2).to(
         SELF.update_artifact_counter(-2)
-        >> SetVar(
-            var=generated_card,
-            value=GENERATE_CARD("Shadow Crystal"),
-        )
-        >> generated_card.set_stats(cost=0)
-        >> generated_card.to_hand()
+        >> GENERATE_CARD("Shadow Crystal").to_hand()
     )
 
 

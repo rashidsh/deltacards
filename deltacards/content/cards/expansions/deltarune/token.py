@@ -325,7 +325,7 @@ class IrresistibleDeal(Spell):
                 controller=YOU
             )
         )
-        >> YOU.artifact("FREE KROMER").update_artifact_counter(-6)
+        >> YOU.artifact("FREE KROMER").update_artifact_counter(+1)
     )
 
 

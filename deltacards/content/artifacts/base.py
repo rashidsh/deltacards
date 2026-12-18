@@ -59,8 +59,8 @@ class Power(Artifact):
 
 
 @artifact(5)
-class Ribbit(Artifact):
-    name = "Ribbit"
+class Froggits(Artifact):
+    name = "Froggits"
     rarity = ArtifactRarity.BASE
 
     game_start = (

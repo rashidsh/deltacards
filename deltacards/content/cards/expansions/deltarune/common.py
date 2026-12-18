@@ -790,6 +790,8 @@ class PixelVase(Monster):
 
 @card(956)
 class TuningFork(Monster):
+    magic = SELF.schedule_delay_effect()
+
     delay = Check(SELF.hp == COUNT(HAND)).to(
         SELF.buff(attack=+1, hp=+1)
         >> (YOU.draw_next() * 2)
@@ -930,7 +932,7 @@ class Kawkaw(Monster):
     targets = ALL_MONSTERS
 
     magic = (
-        TARGET.buff(attack=+1, hp=+3)
+        TARGET.buff(hp=+3)
         >> TARGET.paralyze()
     )
 
@@ -949,3 +951,12 @@ class PixelMonster(Monster):
     targets = ALL_MONSTERS
 
     magic = TARGET.buff(attack=+1, hp=+1)
+
+
+@card(1032)
+class TownHallHand(Monster):
+    magic = YOU.choose(HAND & IS_MONSTER).to(
+        CHOICE_SELECTED.buff(attack=+1)
+        >> CHOICE_SELECTED.add_keyword(HASTE)
+        >> CHOICE_SELECTED.to_deck(pos='top')
+    )

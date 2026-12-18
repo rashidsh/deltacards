@@ -15,7 +15,10 @@ class Ralsei(Monster):
         if res.source_id != self.id:
             return None
 
-        return YOU.heal(res.amount)
+        if res.amount // 2 <= 0:
+            return None
+
+        return YOU.heal(res.amount // 2)
 
     def magic(self, ctx, **kwargs):
         if not (YOU & HAS_ARTIFACT("The Final Tragedy")).eval(ctx=ctx):
