@@ -88,12 +88,19 @@ class Astigmatism(Monster):
 
 @card(27)
 class Whimsalot(Monster):
-    magic = (HAND & IS_MONSTER).buff(
-        cost=-1,
-        attack=-1,
-        hp=-1,
-        min_attack=1,
-        min_hp=1,
+    monster: Var[Card] = Var(Card)
+
+    # The min. 1/1 only stops the -1/-1 from going below 1: a 0 ATK monster stays at 0 ATK.
+    magic = ForEach(
+        HAND & IS_MONSTER,
+        var=monster,
+        effect=monster.buff(
+            cost=-1,
+            attack=-1,
+            hp=-1,
+            min_attack=LEAST(1, monster.attack),
+            min_hp=LEAST(1, monster.hp),
+        ),
     )
 
 
@@ -110,7 +117,8 @@ class Bomb(Monster):
 class Snowman(Monster):
     generated_card: Var[Card] = Var(Card)
 
-    dust = (
+    # At 1 base HP there's no copy any more: it would have 0 HP.
+    dust = Check(SELF.base.hp > 1).to(
         SetVar(var=generated_card, value=SELF >> COPY())
         >> generated_card.set_base_stats(
             cost=SELF.base.cost - 1,
@@ -491,29 +499,20 @@ class SnailBucket(Monster):
 
 @card(495)
 class CrossBomb(Monster):
-    front_monster: Var[TargetSelector] = Var(TargetSelector)
-    hit_result: Var[StepResult] = Var(StepResult)
+    def dust(self, ctx, **kwargs):
+        # This is no longer on the board, so find the monster in front of the slot it died in.
+        death_slot = ctx.env.get('death_slot')
+        if death_slot is None:
+            return
 
-    turn_start = (
-        SetVar(var=front_monster, value=FRONT(SELF))
-        >> Check(front_monster).to(
-            SELF.kill().to(
-                front_monster.hit(5).store_result(hit_result).to(
-                    OPPONENT.hit(hit_result.excess_damage)
-                )
-            )
-        )
-    )
+        front_monster = ctx.game.player(self.controller_id).opponent.board[death_slot.pos]
+        if front_monster is not None:
+            yield front_monster.actions.hit(3)
 
 
 @card(499)
 class AnimeSword(Monster):
-    magic = SELF.schedule_delay_effect()
-
-    delay = ((HAND & IS_MONSTER) >> RANDOM(1)).buff(
-        attack=SELF.attack,
-        hp=SELF.max_hp
-    )
+    dust = ((HAND & IS_MONSTER) >> RANDOM(2)).buff(attack=+1, hp=+1)
 
 
 @card(509)
@@ -662,7 +661,7 @@ class OverlordMigosp(Monster):
         if ctx.game.turn_player.id == self.controller_id:
             return None
 
-        return GENERATE_CARD("Migosp").summon()
+        return GENERATE_CARD("Migosp").summon(attack=2, hp=2)
 
 
 @card(563)

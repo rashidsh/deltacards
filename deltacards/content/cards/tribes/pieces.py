@@ -45,10 +45,11 @@ class MisterElegance(Monster):
 
     magic = SwitchPiece(
         left=(
-            SELF.buff(attack=+1, hp=+1)
+            SELF.buff(attack=+2, hp=+2)
             >> SELF.add_keyword(ARMOR)
         ),
-        right=(
+        right=For(
+            2,
             SetVar(var=copied_card, value=SELF >> COPY())
             >> copied_card.add_keyword(HASTE)
             >> copied_card.summon()

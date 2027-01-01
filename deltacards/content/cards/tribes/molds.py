@@ -19,14 +19,12 @@ class Moldbygg(Monster):
 
 @card(37)
 class Moldessa(Monster):
-    draw_result: Var[StepResult] = Var(StepResult)
+    generated_card: Var[Card] = Var(Card)
 
     _effect = (
-        YOU.draw(
-            (DECK & MOLD & (TEMPLATE_ID != SELF.template_id)).first()
-        ).store_result(draw_result).to(
-            Buff(target=draw_result.card_id, attack=+1)
-        )
+        SetVar(var=generated_card, value=GENERATE_CARD("Moldsmal"))
+        >> generated_card.to_hand()
+        >> generated_card.buff(cost=-COUNT(ALLY_MONSTERS & MOLD & ~SELF))
     )
 
     magic = _effect

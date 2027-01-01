@@ -30,7 +30,7 @@ class MadDummy(Monster):
         )
 
     def magic(self, ctx, **kwargs):
-        hit_result = yield ALL_MONSTERS.hit(3)
+        hit_result = yield (ALL_MONSTERS & ~SELF).hit(3)
 
         excess_damage = 0
         for result in hit_result.results:
@@ -104,7 +104,8 @@ class Papyrus(Monster):
         if not res.defender_dead:
             return None
 
-        return SELF.refresh_attacks()
+        # Charge is lost when it attacks, and the extra attack can only target a monster: Haste
+        return SELF.refresh_attacks() >> SELF.add_keyword(HASTE)
 
 
 @card(61)

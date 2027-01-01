@@ -82,4 +82,6 @@ class Perseverance(Soul):
 
 @soul('JUSTICE')
 class Justice(Soul):
-    turn_start = (ENEMY_MONSTERS >> MIN(HP)).hit(1)
+    turn_start = Check(YOU.turn >= 3).to(
+        (ENEMY_MONSTERS >> MIN(HP)).hit(1)
+    )

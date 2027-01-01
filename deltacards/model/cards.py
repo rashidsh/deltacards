@@ -528,7 +528,10 @@ class Monster(Card[MonsterTemplate]):
         self.remove_keyword(CardKeyword.HASTE)
 
         if self.keywords & CardKeyword.CANDY:
-            self.heal(3)
+            from deltacards.engine.modifiers import HealQuery
+
+            # Like any other heal by this monster, so "heal more" effects count (Miss Mizzle)
+            self.heal(self.game.rules.heal(HealQuery(game=self.game, source=self, target=self, amount=3)))
 
         if self.has_status(CardStatusId.MOLD_SPORE):
             self.set_status(CardStatusId.MOLD_SPORE, self.get_status(CardStatusId.MOLD_SPORE) + 1)

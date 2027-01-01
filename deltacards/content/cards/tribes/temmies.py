@@ -20,7 +20,7 @@ class TraderTemmie(Monster):
 
 @card(172)
 class AllergicTemmie(Monster):
-    magic = (SELF | ENEMY_MONSTERS).hit(
+    magic = ENEMY_MONSTERS.hit(
         COUNT(ALLY_MONSTERS & TEMMIE & ~SELF)
     )
 
@@ -41,19 +41,9 @@ class Bob(Monster):
 
 @card(281)
 class SchoolTem(Monster):
-    draw_result: Var[StepResult] = Var(StepResult)
+    dust = GENERATE_CARD("Temmie Egg").to_hand()
 
-    magic = (
-        YOU.draw(
-            (DECK & TEMMIE).first()
-        ).store_result(draw_result).to(
-            Buff(target=draw_result.card_id, attack=+1, hp=+1),
-            else_=(
-                SELF.buff(attack=+1, hp=+1)
-                >> SELF.add_keyword(HASTE)
-            )
-        )
-    )
+    synergy = SELF.add_keyword(CHARGE)
 
 
 @card(785)

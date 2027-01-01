@@ -7,7 +7,7 @@ FROGGIT = HAS_TRIBE(Tribe.FROGGIT)
 @card(24)
 class FinalFroggit(Monster):
     magic = (
-        (BOARD | HAND | DECK) & FROGGIT & (TEMPLATE_ID != SELF.template_id)
+        (BOARD | HAND | DECK) & FROGGIT & ~SELF
     ).buff(attack=+1, hp=+1)
 
 

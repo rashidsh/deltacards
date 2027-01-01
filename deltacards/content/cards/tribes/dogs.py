@@ -95,3 +95,38 @@ class RopeDog(Monster):
             SELF.refresh_attacks()
             >> SELF.add_keyword(HASTE),
         )
+
+
+@card(1036)
+class Doge(Monster):
+    drawn_id: StateVar[int] = StateVar(default=0)
+    draw_result: Var[StepResult] = Var(StepResult)
+
+    _drawn = RESOLVE_ENTITY(drawn_id)
+
+    magic = YOU.draw(
+        ((DECK & HAS_TRIBE(Tribe.DOG)) >> MAX(COST)).first()
+    ).store_result(draw_result).to(
+        SetEntityState(state_var=drawn_id, value=draw_result.card_id)
+    )
+
+    # Only buffs and positive effects, never a higher cost or less ATK or HP
+    dust = Check(drawn_id != 0).to(
+        _drawn.buff(
+            cost=LEAST(SELF.buffs.cost, 0),
+            attack=GREATEST(SELF.buffs.attack, 0),
+            hp=GREATEST(SELF.buffs.max_hp, 0)
+        )
+        >> Check(SELF & HAS_KEYWORD(TAUNT)).to(_drawn.add_keyword(TAUNT))
+        >> Check(SELF & HAS_KEYWORD(CANDY)).to(_drawn.add_keyword(CANDY))
+        >> Check(SELF & HAS_KEYWORD(CHARGE)).to(_drawn.add_keyword(CHARGE))
+        >> Check(SELF & HAS_KEYWORD(HASTE)).to(_drawn.add_keyword(HASTE))
+        >> Check(SELF & HAS_KEYWORD(DARKSPAWN)).to(_drawn.add_keyword(DARKSPAWN))
+        >> Check(SELF & HAS_KEYWORD(TRANSPARENCY)).to(_drawn.add_keyword(TRANSPARENCY))
+        >> Check(SELF & HAS_KEYWORD(ARMOR)).to(_drawn.add_keyword(ARMOR))
+        >> Check(SELF & HAS_KEYWORD(INVULNERABLE)).to(_drawn.add_keyword(INVULNERABLE))
+        >> Check(SELF & HAS_KEYWORD(FLOWERY_POWER)).to(_drawn.add_keyword(FLOWERY_POWER))
+        >> Check(SELF.status(DODGE) > 0).to(
+            _drawn.set_status(DODGE, value=_drawn.status(DODGE) + SELF.status(DODGE))
+        )
+    )

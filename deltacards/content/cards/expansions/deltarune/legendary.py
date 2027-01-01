@@ -1,3 +1,6 @@
+from functools import reduce
+from operator import and_, or_
+
 from deltacards.dsl.api import *
 
 
@@ -15,7 +18,10 @@ class Ralsei(Monster):
         if res.source_id != self.id:
             return None
 
-        return YOU.heal(res.amount)
+        if res.amount // 2 <= 0:
+            return None
+
+        return YOU.heal(res.amount // 2)
 
     def magic(self, ctx, **kwargs):
         if not (YOU & HAS_ARTIFACT("The Final Tragedy")).eval(ctx=ctx):
@@ -280,19 +286,24 @@ class CaptainRouxls(Monster):
 class Snoelle(Monster):
     targets = ALL_MONSTERS
 
+    new_attack: Var[int] = Var(int)
+
     magic = (
         TARGET.paralyze()
         >> SELF.schedule_delay_effect()
     )
 
+    # Leaving the board resets its stats, so the new base ATK is given once it's back in the deck.
     delay = Check(TARGET.dead).to(
         Check(SELF & BOARD).to(
-            SELF.set_base_stats(attack=SELF.base.attack + 1)
-            >> Check(SELF.base.attack >= 5).to(
+            SetVar(var=new_attack, value=SELF.base.attack + 1)
+            >> Check(new_attack >= 5).to(
                 SELF.erase().to(
                     GENERATE_CARD("Snowgrave").to_hand()
                 ),
-                else_=SELF.to_deck()
+                else_=SELF.to_deck().to(
+                    SELF.set_base_stats(attack=new_attack)
+                )
             )
         )
     )
@@ -346,32 +357,23 @@ class Wheelvil(Monster):
 
 @card(782)
 class TeacherAlphys(Monster):
-    need = (
-        (COUNT(DUSTPILE & IS_MONSTER & (COST == 1)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 2)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 3)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 4)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 5)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 6)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 7)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 8)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 9)) >= 1)
-        & (COUNT(DUSTPILE & IS_MONSTER & (COST == 10)) >= 1)
+    _costs = range(1, 11)
+
+    _one_of_each = reduce(
+        and_,
+        (COUNT(DUSTPILE & IS_MONSTER & (COST == cost)) >= 1 for cost in _costs)
     )
 
-    magic = (
-        (DUSTPILE & IS_MONSTER & (COST == 1)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 2)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 3)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 4)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 5)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 6)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 7)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 8)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 9)).first()
-        | (DUSTPILE & IS_MONSTER & (COST == 10)).first()
-    ).erase().to(
-        GENERATE_CARD("Chalk").to_deck() * 3
+    need = _one_of_each
+
+    # "Erase them to ...": Flowery Power skips the Need, but not this.
+    magic = Check(_one_of_each).to(
+        reduce(
+            or_,
+            ((DUSTPILE & IS_MONSTER & (COST == cost)).first() for cost in _costs)
+        ).erase().to(
+            GENERATE_CARD("Chalk").to_hand() * 3
+        )
     )
 
 

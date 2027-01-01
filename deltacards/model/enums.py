@@ -46,6 +46,7 @@ class CardStatusId(Enum):
     DODGE = 'dodge'
     LOOP = 'loop'
     MOLD_SPORE = 'mold_spore'
+    FADE = 'fade'
 
 
 class CardToggleableAbility(Enum):

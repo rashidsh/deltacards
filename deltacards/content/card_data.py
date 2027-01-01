@@ -13,7 +13,7 @@ from deltacards.model.enums import (
     Tribe,
 )
 
-CARD_CACHE_VERSION = 3
+CARD_CACHE_VERSION = 4
 
 KEYWORD_MAP = {
     'charge': CardKeyword.CHARGE.name,
@@ -35,6 +35,7 @@ STATUS_MAP = {
     'dodge': CardStatusId.DODGE.name,
     'loop': CardStatusId.LOOP.name,
     'moldspore': CardStatusId.MOLD_SPORE.name,
+    'fade': CardStatusId.FADE.name,
 }
 
 TOGGLEABLE_ABILITY_MAP = {

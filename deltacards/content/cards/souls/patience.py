@@ -180,19 +180,7 @@ class IceShock(Spell):
 
 @card(861)
 class Oasis(Spell):
-    spell_count: Var[int] = Var(int)
-
     magic = (
-        For(3, effect=GENERATE_CARD("Change of Winds").to_hand())
-        >> SELF.schedule_delay_effect()
-    )
-
-    delay = (
-        SetVar(
-            var=spell_count,
-            value=COUNT(HAND & (TEMPLATE_NAME == "Change of Winds"))
-        )
-        >> (HAND & (TEMPLATE_NAME == "Change of Winds")).erase().to(
-            YOU.heal(spell_count * 3)
-        )
+        YOU.heal(5)
+        >> GENERATE_CARD("Change of Winds").to_hand() * 2
     )

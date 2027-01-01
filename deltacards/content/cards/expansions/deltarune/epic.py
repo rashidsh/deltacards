@@ -214,7 +214,7 @@ class EliminationDuck(Monster):
 
 @card(581)
 class GoldenMascot(Monster):
-    dust = GENERATE_CARD("Final Pack").to_hand()
+    dust = GENERATE_CARD("Super Pack").to_hand()
 
 
 @card(584)
@@ -229,15 +229,14 @@ class CagedKings(Monster):
 
 @card(626)
 class TasqueManager(Monster):
-    cards_to_move: Var[TargetSelector] = Var(TargetSelector)
+    cards_to_draw: Var[TargetSelector] = Var(TargetSelector)
 
     magic = (
         SetVar(
-            var=cards_to_move,
+            var=cards_to_draw,
             value=(DECK & NON_TOKEN) >> MIN(COST, 3)
         )
-        >> cards_to_move.buff(cost=-1)
-        >> cards_to_move.to_deck(pos='top')
+        >> YOU.draw(cards_to_draw)
     )
 
 
@@ -361,13 +360,16 @@ class BrokenNEO(Monster):
 
     hit_result: Var[StepResult] = Var(StepResult)
 
-    need = COUNT(OPPONENT_DECK & (TEMPLATE_NAME == "Hyperlink Blocked")) >= 10
+    _blocked = OPPONENT_DECK & (TEMPLATE_NAME == "Hyperlink Blocked")
 
-    magic = (
-        OPPONENT_DECK & (TEMPLATE_NAME == "Hyperlink Blocked")
-    )[:10].erase().to(
-        TARGET.hit(10).store_result(hit_result).to(
-            ENEMIES.hit(hit_result.excess_damage)
+    need = COUNT(_blocked) >= 10
+
+    # "Erase 10 to ...": Flowery Power skips the Need, but not this.
+    magic = Check(COUNT(_blocked) >= 10).to(
+        _blocked[:10].erase().to(
+            TARGET.hit(10).store_result(hit_result).to(
+                ENEMIES.hit(hit_result.excess_damage)
+            )
         )
     )
 
@@ -540,6 +542,8 @@ class Spamequin(Monster):
 
 @card(883)
 class PixelLancer(Monster):
+    magic = SELF.schedule_delay_effect()
+
     delay = Cast(
         card=GENERATE_CARD("Spade"),
         controller=YOU,
@@ -656,7 +660,7 @@ class ZootRalsei(Monster):
 
         return (
             SetVar(var=self.copied_card, value=RESOLVE_ENTITY(res.monster_id) >> COPY())
-            >> self.copied_card.set_base_stats(attack=2, hp=3)
+            >> self.copied_card.set_base_stats(attack=3, hp=3)
             >> self.copied_card.summon()
         )
 
@@ -909,7 +913,7 @@ class Cakes(Monster):
 
     magic = (
         SetVar(var=generated_card, value=GENERATE_CARD("Cake"))
-        >> generated_card.set_stats(attack=2, hp=2)
+        >> generated_card.set_base_stats(attack=2, hp=2)
         >> generated_card.to_hand()
         >> SetEntityState(state_var=cake_id, value=generated_card.id)
     )
@@ -930,14 +934,7 @@ class Capn(Monster):
 
 @card(1026)
 class TitanHand(Monster):
-    erased_count: Var[int] = Var(int)
-
-    # Oldest first; one hit of (erased // 3) DMG, not separate 1-DMG hits.
-    magic = (
-        SetVar(var=erased_count, value=COUNT((DUSTPILE & IS_MONSTER)[:18]))
-        >> (DUSTPILE & IS_MONSTER)[:18].erase()
-        >> Check(erased_count >= 3).to(ENEMIES.hit(erased_count // 3))
-    )
+    magic = Fade(3, ENEMIES.hit(1), repeat=5)
 
 
 @card(1028)
