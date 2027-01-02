@@ -27,11 +27,14 @@ class SelfSelector(TargetSelector):
 @dataclass(frozen=True, slots=True, eq=False)
 class EnvSelector(TargetSelector):
     key: str
+    optional: bool = False  # nobody / nothing when it isn't set, instead of an error
 
     def eval(self, ctx: 'ActionContext', **kwargs) -> list[Any]:
         try:
             value = ctx.env[self.key]
         except KeyError:
+            if self.optional:
+                return []
             raise TargetingError(f"ctx.env['{self.key}'] is not set")
 
         return resolve_selector_value(value, ctx=ctx, **kwargs)
@@ -672,12 +675,13 @@ class NextLostSoulSelector(TargetSelector):
 
 SELF = SelfSelector()
 TARGET = EnvSelector('target')
-KILLER = EnvSelector('killer')
+# A Dust that's triggered without a death (Zenith Martlet) has no killer and no slot it died on
+KILLER = EnvSelector('killer', optional=True)
 ATTACKER = EnvSelector('attacker')
 DEFENDER = EnvSelector('defender')
 LOOP_COPY = EnvSelector('loop_copy')
 TRIGGER_CARD = EnvSelector('trigger_card')
-DEATH_SLOT = EnvSelector('death_slot')
+DEATH_SLOT = EnvSelector('death_slot', optional=True)
 
 YOU = YouSelector()
 CONTROLLER = YOU

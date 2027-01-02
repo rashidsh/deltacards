@@ -1494,14 +1494,20 @@ class Catch(Action):
         if catcher.zone not in CARD_EDITABLE_ZONES:
             return ActionOutcome(success=False)
 
-        if card_to_catch.zone not in CARD_EDITABLE_ZONES:
+        in_dustpile = card_to_catch.zone is CardZone.DUSTPILE  # (Sad Customer, Coffin)
+        if card_to_catch.zone not in CARD_EDITABLE_ZONES and not in_dustpile:
             return ActionOutcome(success=False)
 
         # If catcher already has a caught card, fizzle.
         if catcher.caught_card is not None:
             return ActionOutcome(success=False)
 
-        ctx.game.move_card(card_to_catch, card_to_catch.controller_id, CardZone.INVALID)
+        # Dustpile cards can only be moved to ERASED
+        ctx.game.move_card(
+            card_to_catch,
+            card_to_catch.controller_id,
+            CardZone.ERASED if in_dustpile else CardZone.INVALID,
+        )
         catcher.caught_card = CaughtCardData(
             template_id=card_to_catch.template.id,
             controller_id=card_to_catch.controller_id,

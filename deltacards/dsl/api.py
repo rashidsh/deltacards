@@ -115,6 +115,7 @@ from deltacards.dsl.history import (
 from deltacards.dsl.macros import (
     AddToHandOrDeck,
     DrawUpTo,
+    Fade,
     FillBoard,
     FillHand,
     NEXT_LOST_SOUL,
@@ -474,6 +475,7 @@ __all__ = (
 
     # Macros
     'Program',
+    'Fade',
     'Switch',
     'SwitchPiece',
     'DrawUpTo',

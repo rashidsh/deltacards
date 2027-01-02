@@ -20,9 +20,11 @@ class Kris(Monster):
             >> defender.actions.silence()
             >> SetVar(var=Kris.drawn_monster, value=(DECK & IS_MONSTER).first())
             >> YOU.draw(Kris.drawn_monster).to(
+                # Only buffs: a higher cost, or less ATK or HP, isn't passed on
                 Kris.drawn_monster.buff(
-                    attack=SELF.buffs.attack,
-                    hp=SELF.buffs.max_hp
+                    cost=LEAST(SELF.buffs.cost, 0),
+                    attack=GREATEST(SELF.buffs.attack, 0),
+                    hp=GREATEST(SELF.buffs.max_hp, 0)
                 )
             )
         )
@@ -130,7 +132,7 @@ class RoaringKnight(Monster):
         >> Check((damage_not_dealt // 10) > 0).to(
             GENERATE_CARD("Black Knife", controller=OPPONENT).to_deck(
                 controller=OPPONENT,
-                pos=RANGE(1, COUNT(DECK) + 1) >> RANDOM(1)
+                pos=RANGE(1, COUNT(OPPONENT_DECK) + 1) >> RANDOM(1)
             ) * (damage_not_dealt // 10)
         )
     )
@@ -203,4 +205,11 @@ class LostNoelle(Monster):
         )
         >> generated_cards.set_stats(cost=2)
         >> generated_cards.to_hand()
+    )
+
+
+@card(688)
+class Ultimathrash(Monster):
+    game_start = YOU.add_artifact(
+        ARTIFACT_BY_NAME("Ultimate Fusion")
     )

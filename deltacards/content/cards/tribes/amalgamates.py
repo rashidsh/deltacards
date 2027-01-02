@@ -9,7 +9,7 @@ MOLD = HAS_TRIBE(Tribe.MOLD)
 
 @card(32)
 class MemoryHead(Monster):
-    magic = LOOP_COPY.set_stats(cost=2, attack=3, hp=3)
+    magic = LOOP_COPY.buff(attack=+1)
 
 
 @card(33)

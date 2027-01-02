@@ -5,9 +5,10 @@ from deltacards.actions.base import Action, evaluate_expr
 from deltacards.actions.standard import Move, SetEntityState, SpendGold
 from deltacards.dsl.aggregates import COUNT
 from deltacards.dsl.core import resolve_selector_value
-from deltacards.dsl.selectors import BOARD, BOARD_OF, DECK, HAND, HAND_OF, NextLostSoulSelector, SELF, YOU
-from deltacards.dsl.transforms import GENERATE_CARD
-from deltacards.dsl.values import EMPTY_SLOTS, HAS_ARTIFACT
+from deltacards.dsl.predicates import IS_MONSTER
+from deltacards.dsl.selectors import BOARD, BOARD_OF, DECK, DUSTPILE, HAND, HAND_OF, NextLostSoulSelector, SELF, YOU
+from deltacards.dsl.transforms import GENERATE_CARD, MIN
+from deltacards.dsl.values import COST, EMPTY_SLOTS, HAS_ARTIFACT
 from deltacards.dsl.vars import StateVar
 from deltacards.engine.constants import MAX_HAND_SIZE
 from deltacards.engine.effects import Check, EffectBase, EffectResult, EffectStep, For, StepResult
@@ -17,6 +18,15 @@ from deltacards.model.enums import CardZone
 
 def Program(amount: int):
     return SpendGold(player=YOU, amount=amount, reason='program')
+
+
+def Fade(amount: int, effect, repeat: int = 0):
+    """Erase the `amount` cheapest monsters in your dustpile to trigger the effect; nothing happens with fewer."""
+    monsters = DUSTPILE & IS_MONSTER
+    once = Check(COUNT(monsters) >= amount).to(
+        (monsters >> MIN(COST, amount)).erase().to(effect)
+    )
+    return For(repeat + 1, once) if repeat else once
 
 
 def Switch(left, right):

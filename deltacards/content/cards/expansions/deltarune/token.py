@@ -325,7 +325,7 @@ class IrresistibleDeal(Spell):
                 controller=YOU
             )
         )
-        >> YOU.artifact("FREE KROMER").update_artifact_counter(-6)
+        >> YOU.artifact("FREE KROMER").update_artifact_counter(+1)
     )
 
 
@@ -485,9 +485,11 @@ class GachaBall(Spell):
 
 @card(916)
 class FoodStack(Spell):
-    magic = (LOOP_COPY & HAND).erase().to(
-        For(
-            SELF.status(LOOP),
+    # With 0 Loop there's no copy to erase, and it still deals its DMG once
+    magic = (
+        (LOOP_COPY & HAND).erase()
+        >> For(
+            SELF.status(LOOP) + 1,
             (ENEMY_MONSTERS >> RANDOM(1)).hit(3)
         )
     )

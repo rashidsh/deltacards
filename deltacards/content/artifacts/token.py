@@ -177,6 +177,26 @@ class Freedom(Artifact):
         return SELF.update_artifact_counter(+1)
 
 
+@artifact(46)
+class FreeKromer(Artifact):
+    name = "FREE KROMER"
+    rarity = ArtifactRarity.TOKEN
+
+    turn_start = Check(SELF.counter <= 3).to(
+        Check(COUNT(HAND) >= MAX_HAND_SIZE).to(
+            HAND.last().to_deck()
+        )
+        >> GENERATE_CARD("Irresistible Deal").to_hand()
+    )
+
+    turn_end = Check(HAND & (TEMPLATE_NAME == "Irresistible Deal")).to(
+        Cast(
+            card=GENERATE_CARD("BIG SHOT!!!"),
+            controller=YOU,
+        )
+    )
+
+
 @artifact(47)
 class Endgame(Artifact):
     name = "Endgame"
@@ -259,18 +279,6 @@ class WornDagger(Artifact):
             return None
 
         return SELF.update_artifact_counter(+1)
-
-
-@artifact(61)
-class BraveAx(Artifact):
-    name = "Brave Ax"
-    rarity = ArtifactRarity.TOKEN
-
-    game_start = GENERATE_CARD("Recruitment").to_hand()
-
-    turn_end = Check(YOU.turn == 7).to(
-        ALLY_MONSTERS.buff(attack=+1, hp=+1)
-    )
 
 
 @artifact(62)

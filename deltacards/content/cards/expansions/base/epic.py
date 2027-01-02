@@ -243,14 +243,14 @@ class Piranhas(Monster):
         if not isinstance(defender, Monster):
             return None
 
-        return self._repeat_random_hit
+        return self._repeat_hit
 
-    def _repeat_random_hit(self, ctx, **kwargs):
+    def _repeat_hit(self, ctx, **kwargs):
         while True:
             if len(ctx.game.player(self.controller_id).opponent.board.cards) == 0:
                 return None
 
-            step = yield (ENEMY_MONSTERS >> RANDOM(1)).hit(1)
+            step = yield (ENEMY_MONSTERS >> MIN(HP)).hit(1)
 
             killed = False
             for result in step.results:

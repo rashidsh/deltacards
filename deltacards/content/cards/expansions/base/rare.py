@@ -123,27 +123,11 @@ class BigMouth(Monster):
 
 @card(137)
 class BigBob(Monster):
-    generated_card: Var[Card] = Var(Card)
+    magic = SELF.schedule_delay_effect()
 
-    @on_event(EntityDamagedResult)
-    def on_entity_damaged(self, res: EntityDamagedResult, game, **kwargs):
-        if res.target_id != self.id:
-            return None
-
-        if game.turn_player.id != self.controller_id:
-            return None
-
-        if res.killed:
-            return None
-
-        return (
-            SetVar(
-                var=self.generated_card,
-                value=GENERATE_CARD("Big Bob"),
-            )
-            >> self.generated_card.set_stats(cost=0)
-            >> self.generated_card.summon()
-        )
+    delay = Check(SELF & (DAMAGED | HAS_NEGATIVE_EFFECTS)).to(
+        GENERATE_CARD("Big Bob").summon()
+    )
 
 
 @card(145)
@@ -211,30 +195,23 @@ class NiceCreamGuy(Monster):
 class EchoFish(Monster):
     targets = ENEMY_MONSTERS
 
-    magic = (
-        SELF.set_stats(attack=TARGET.attack, hp=TARGET.hp)
-        >> Check(TARGET & HAS_KEYWORD(TAUNT)).to(
-            SELF.add_keyword(TAUNT)
-        )
-        >> Check(TARGET & HAS_KEYWORD(CANDY)).to(
-            SELF.add_keyword(CANDY)
-        )
-        >> Check(TARGET & HAS_KEYWORD(CHARGE)).to(
-            SELF.add_keyword(CHARGE)
-        )
-        >> Check(TARGET & HAS_KEYWORD(HASTE)).to(
-            SELF.add_keyword(HASTE)
-        )
-        >> Check(TARGET & HAS_KEYWORD(DARKSPAWN)).to(
-            SELF.add_keyword(DARKSPAWN)
-        )
-        >> Check(TARGET & HAS_STATUS(DODGE)).to(
-            SELF.set_status(DODGE, value=TARGET.status(DODGE))
-        )
-        >> Check(TARGET & HAS_KEYWORD(TRANSPARENCY)).to(
-            SELF.add_keyword(TRANSPARENCY)
-        )
-    )
+    _positive_keywords = (TAUNT, CANDY, CHARGE, HASTE, DARKSPAWN, TRANSPARENCY, ARMOR, INVULNERABLE, FLOWERY_POWER)
+
+    def magic(self, ctx, **kwargs):
+        target = ctx.env.get('target')
+        if not isinstance(target, Monster):
+            return
+
+        yield SELF.set_stats(attack=target.attack, hp=target.hp)
+
+        # Its current positive effects, and the ones printed on it (even if it lost them since)
+        for keyword in self._positive_keywords:
+            if target.has_keyword(keyword) or target.template.has_keyword(keyword):
+                yield SELF.add_keyword(keyword)
+
+        dodge = max(target.get_status(DODGE), target.template.get_status(DODGE))
+        if dodge > 0:
+            yield SELF.set_status(DODGE, value=dodge)
 
 
 @card(160)
@@ -289,15 +266,20 @@ class DimensionalBox(Monster):
 
 @card(173)
 class TemmieStatue(Monster):
-    @on_event(MonsterSummonedResult)
-    def on_monster_summoned(self, res: MonsterSummonedResult, game, **kwargs):
-        if res.monster.controller_id != self.controller_id:
+    last_gold_turn: StateVar[int | None] = StateVar(default=None)
+
+    @on_event(CardPlayedResult)
+    def on_card_played(self, res: CardPlayedResult, game, **kwargs):
+        if res.player_id != self.controller_id:
             return None
 
-        if not res.monster.has_tribe(Tribe.TEMMIE):
+        if not res.card.template.has_tribe(Tribe.TEMMIE):
             return None
 
-        return Buff(target=res.monster_id, attack=+1, hp=+1)
+        return OncePerTurn(
+            self.last_gold_turn,
+            YOU.earn_gold(res.card.cost),
+        )
 
 
 @card(174)
@@ -307,6 +289,7 @@ class DiamondReceptionist(Monster):
 
 @card(185)
 class Librarian(Monster):
+    draw_result: Var[StepResult] = Var(StepResult)
     generated_cards: Var[TargetSelector] = Var(TargetSelector)
 
     need = (
@@ -315,7 +298,12 @@ class Librarian(Monster):
     )
 
     magic = (
-        (YOU.draw_next() * 3)
+        For(
+            3,
+            YOU.draw_next().store_result(draw_result).to(
+                Buff(target=draw_result.card_id, cost=-1)
+            )
+        )
         >> SetVar(
             var=generated_cards,
             value=(CARD_LIBRARY & NON_TOKEN) >> RANDOM(3) >> GENERATE_CARD(),
@@ -686,10 +674,7 @@ class Totem(Monster):
 class MagicLantern(Monster):
     targets = ALLIES | ENEMIES
 
-    magic = Check(COUNT(DUSTPILE) >= 6).to(
-        DUSTPILE[:6].erase()
-        >> TARGET.hit(4)
-    )
+    magic = Fade(6, TARGET.hit(4))
 
 
 @card(548)
@@ -763,13 +748,9 @@ class PinkLaser(Monster):
 
 @card(580)
 class TotemicGuard(Monster):
-    magic = SELF.schedule_delay_effect()
+    need = COUNT(DUSTPILE & IS_MONSTER & (COST == 7)) >= 3
 
-    delay = Check(
-        COUNT((HAND | DUSTPILE) & IS_MONSTER & (COST == 6)) >= 3
-    ).to(
-        YOU.heal(5)
-    )
+    magic = YOU.buff(hp=+6)
 
 
 @card(583)

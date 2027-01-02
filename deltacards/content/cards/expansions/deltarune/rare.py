@@ -81,7 +81,7 @@ class RedWagon(Monster):
 
 @card(290)
 class Snowy(Monster):
-    targets = ALL_MONSTERS
+    targets = ALL_MONSTERS | ALL_PLAYERS
 
     hit_result: Var[StepResult] = Var(StepResult)
 
@@ -110,7 +110,7 @@ class NormalNPC(Monster):
 
 @card(292)
 class TheWarrior(Monster):
-    magic = SELF.hit(5)
+    magic = (ALL_MONSTERS & (ATTACK >= 4)).hit(3)
 
 
 @card(293)
@@ -132,9 +132,17 @@ class Catti(Monster):
 
 @card(384)
 class CloverHead(Monster):
-    targets = ALLY_MONSTERS & HAS_ABILITY(TURBO)
+    targets = ALLIES | ENEMIES
 
-    magic = (TARGET >> COPY()).to_deck(pos='top')
+    draw_result: Var[StepResult] = Var(StepResult)
+
+    magic = (
+        TARGET.hit(1)
+        >> YOU.heal(1)
+        >> YOU.draw_next().store_result(draw_result).to(
+            Buff(target=draw_result.card_id, cost=-1)
+        )
+    )
 
 
 @card(385)
@@ -208,7 +216,10 @@ class Animals(Monster):
 
 @card(412)
 class EvilBlueprints(Monster):
-    magic = GENERATE_CARD("Thrashing Machine").to_hand()
+    magic = Switch(
+        left=GENERATE_CARD("Thrashing Machine").to_hand(),
+        right=GENERATE_CARD("Create a Machine").to_hand()
+    )
 
 
 @card(413)
@@ -827,11 +838,26 @@ class MausHand(Monster):
 
 @card(960)
 class Shinobeetle(Monster):
+    attack_again: StateVar[bool] = StateVar(default=False)
+
     bullseye = (
         SELF.buff(hp=+1)
         >> SELF.add_keyword(HASTE)
         >> SELF.refresh_attacks()
+        >> SetEntityState(state_var=attack_again, value=True)
     )
+
+    # Attacking uses up Haste after its Bullseye, so it gets it back once the attack is over.
+    @on_event(AttackResolvedResult)
+    def on_attack_resolved(self, res: AttackResolvedResult, game, **kwargs):
+        if self.id not in (res.attacker_id, res.defender_id):
+            return None
+
+        effect = SetEntityState(state_var=Shinobeetle.attack_again, value=False)
+        if res.attacker_id == self.id and not res.attacker_dead:
+            effect = effect >> SELF.add_keyword(HASTE)
+
+        return Check(Shinobeetle.attack_again).to(effect)
 
     def iter_modifiers(self, game):
         if self.zone is not CardZone.BOARD:
@@ -976,3 +1002,50 @@ class TitanMaw(Monster):
 @card(1025)
 class RedWisp(Monster):
     turn_end = ((ALLY_MONSTERS & ~SELF) >> RANDOM(1)).buff(attack=+1)
+
+
+@card(1033)
+class MuttlerTombstone(Monster):
+    dustpile_cards: Var[TargetSelector] = Var(TargetSelector)
+    copied_cards: Var[TargetSelector] = Var(TargetSelector)
+
+    magic = (
+        SetVar(
+            var=dustpile_cards,
+            value=(
+                DUSTPILE
+                & IS_MONSTER
+                & NON_GENERATED
+                & HAS_ABILITY(DUST)
+                & (COST <= 3)
+            ) >> RANDOM(2),
+        )
+        >> SetVar(var=copied_cards, value=dustpile_cards >> COPY())
+        >> dustpile_cards.erase()
+        >> copied_cards.summon()
+    )
+
+
+@card(1034)
+class Chalkboard(Monster):
+    each: Var[Card] = Var(Card)
+    most_equal: Var[int] = Var(int)
+
+    _monsters = ALLY_MONSTERS & (TEMPLATE_ID != SELF.template_id)
+
+    magic = SELF.schedule_delay_effect()
+
+    delay = (
+        SetVar(var=most_equal, value=0)
+        >> ForEach(
+            _monsters,
+            var=each,
+            effect=SetVar(
+                var=most_equal,
+                value=GREATEST(most_equal, COUNT(_monsters & (COST == each.cost)))
+            )
+        )
+        >> Check(most_equal >= 3).to(
+            GENERATE_CARD("Chalk").to_hand()
+        )
+    )

@@ -220,6 +220,24 @@ class Noodles(Artifact):
     game_start = GENERATE_CARD("Instant Noodles").to_hand()
 
 
+@artifact(32)
+class Seedlings(Artifact):
+    name = "Seedlings"
+    rarity = ArtifactRarity.COMMON
+
+    generated_card: Var[Card] = Var(Card)
+
+    _dustpile_targets = DUSTPILE & IS_MONSTER & NON_TOKEN
+
+    turn_end = Check(
+        (COUNT(_dustpile_targets) >= 6)
+        & (EMPTY_SLOTS(BOARD) > 0)
+    ).to(
+        _dustpile_targets[:6].erase()
+        >> GENERATE_CARD("Blue Rose").summon(attack=3, hp=3)
+    )
+
+
 @artifact(36)
 class EvilPlan(Artifact):
     name = "Evil Plan"
@@ -227,10 +245,6 @@ class EvilPlan(Artifact):
 
     X: Var[Card] = Var(Card)
     generated_card: Var[Card] = Var(Card)
-
-    game_start = Check((BOARD | HAND | DECK) & (TEMPLATE_NAME == "Ultimathrash")).to(
-        SELF.transform_artifact(ARTIFACT_BY_NAME("Ultimate Fusion"))
-    )
 
     @on_event(CardPlayedResult)
     def on_card_played(self, res: CardPlayedResult, game, **kwargs):
@@ -308,6 +322,18 @@ class GenerousGifts(Artifact):
                 )
             )
         )
+
+
+@artifact(61)
+class BraveAx(Artifact):
+    name = "Brave Ax"
+    rarity = ArtifactRarity.COMMON
+
+    game_start = GENERATE_CARD("Recruitment").to_hand()
+
+    turn_end = Check(YOU.turn == 7).to(
+        ALLY_MONSTERS.buff(attack=+1, hp=+1)
+    )
 
 
 @artifact(66)

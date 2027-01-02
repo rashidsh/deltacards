@@ -152,14 +152,19 @@ class ZenithMartlet(Monster):
 
 @card(880)
 class Martlet(Monster):
+    new_cost: Var[int] = Var(int)
+
     magic = Switch(
         left=FRONT(SELF).hit(7),
         right=ENEMIES.hit(1) >> SELF.add_keyword(HASTE)
     )
 
+    # Leaving the board resets its stats, so the new base cost is given once it's back in the hand.
     bullseye = Check(SELF & BOARD).to(
-        SELF.set_base_stats(cost=SELF.base.cost - 1)
-        >> SELF.to_hand()
+        SetVar(var=new_cost, value=SELF.base.cost - 1)
+        >> SELF.to_hand().to(
+            SELF.set_base_stats(cost=new_cost)
+        )
     )
 
 
